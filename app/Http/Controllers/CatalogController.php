@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class CatalogController extends Controller
+{
+    public const PRICE_MIN = 50;
+    public const PRICE_MAX = 850;   // 850 = "850+" (sin tope superior)
+    public const PAGE_STEP = 9;
+
+    public function index(Request $request): View
+    {
+        $limit = min(max((int) $request->query('limit', self::PAGE_STEP), self::PAGE_STEP), 90);
+
+        $filters = $this->filters($request);
+
+        $query = $this->applyFilters(Product::query()->active()->with('category'), $filters);
+        $total = (clone $query)->count();
+
+        $products = $this->applySort($query, $filters['sort'])->take($limit)->get();
+
+        $categories = Category::query()
+            ->withCount(['products as products_count' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->get();
+
+        $techniqueCounts = Product::active()
+            ->selectRaw('technique, count(*) as total')
+            ->groupBy('technique')
+            ->pluck('total', 'technique');
+
+        return view('catalog.index', [
+            'products' => $products,
+            'total' => $total,
+            'limit' => $limit,
+            'hasMore' => $total > $products->count(),
+            'nextLimit' => $limit + self::PAGE_STEP,
+            'allCount' => Product::active()->count(),
+            'categories' => $categories,
+            'techniqueCounts' => $techniqueCounts,
+            'filters' => $filters,
+            'activeFilters' => $this->countActiveFilters($filters),
+            'priceMin' => self::PRICE_MIN,
+            'priceMax' => self::PRICE_MAX,
+        ]);
+    }
+
+    public function show(Product $product): View
+    {
+        abort_unless($product->is_active, 404);
+        $product->load('category');
+
+        $basePrice = (float) $product->price;
+        $tiers = [
+            ['min' => 1,  'max' => 11,   'range' => '1 a 11 '.$product->price_unit.'s',  'price' => $basePrice,                  'tag' => '1x '.$product->price_unit],
+            ['min' => 12, 'max' => 49,   'range' => '12 a 49 '.$product->price_unit.'s', 'price' => round($basePrice * 0.86, 2), 'tag' => '14% Descuento'],
+            ['min' => 50, 'max' => null, 'range' => '50+ '.$product->price_unit.'s',     'price' => round($basePrice * 0.80, 2), 'tag' => 'Precio Taller'],
+        ];
+
+        $related = Product::active()
+            ->with('category')
+            ->where('id', '!=', $product->id)
+            ->where('category_id', $product->category_id)
+            ->orderByDesc('popularity')
+            ->take(4)
+            ->get();
+
+        if ($related->count() < 4) {
+            $extra = Product::active()
+                ->with('category')
+                ->where('id', '!=', $product->id)
+                ->whereNotIn('id', $related->pluck('id'))
+                ->orderByDesc('popularity')
+                ->take(4 - $related->count())
+                ->get();
+            $related = $related->concat($extra);
+        }
+
+        return view('catalog.show', [
+            'product' => $product,
+            'tiers' => $tiers,
+            'related' => $related,
+            'specs' => $this->specsFor($product),
+        ]);
+    }
+
+    /**
+     * Especificaciones técnicas y parámetros de planchado por tipo de producto.
+     *
+     * @return array<string, mixed>
+     */
+    private function specsFor(Product $product): array
+    {
+        $byArt = [
+            'mug' => ['180 °C (356 °F)', '180 a 190 seg', 'Media - Firme', 'Al aire ambiente', '200 × 95 mm a 300 DPI', 'Cerámica Vitrificada Grado A', 'Recubrimiento Brillo Cristal'],
+            'beer' => ['180 °C (356 °F)', '180 seg', 'Media', 'Al aire ambiente', '210 × 110 mm a 300 DPI', 'Vidrio Satinado Alta Resistencia', 'Polímero Frost Translúcido'],
+            'tumbler' => ['185 °C (365 °F)', '60 a 75 seg', 'Media - Firme', 'Al aire ambiente', '235 × 205 mm a 300 DPI', 'Acero Inoxidable 304 Grado Alimenticio', 'Polímero Sublimable 360°'],
+            'tee' => ['190 °C (374 °F)', '45 a 55 seg', 'Media', 'En frío / plano', 'A3 / Full Print 300 DPI', 'Fibra Textil Alta Densidad', 'Transferencia Sin Tacto / HD'],
+            'hoodie' => ['165 °C (329 °F)', '15 a 20 seg', 'Firme', 'Pelado en frío', '32 × 40 cm a 300 DPI', 'Felpa Peinada Premium 300g+', 'Adhesión DTF / Vinil Elástico'],
+            'stickers' => ['Corte CNC / UV', 'Listo en 24 h', 'Laminado UV', 'Curado instantáneo', 'Vector AI / PDF con corte', 'Vinil Calandrado Impermeable', 'Laminado Protector Anti-Rayas'],
+            'cap' => ['185 °C (365 °F)', '40 a 50 seg', 'Media - Firme', 'En horma', '12 × 6.5 cm a 300 DPI', 'Frente Acolchado + Malla', 'Poliéster Frontal Alta Definición'],
+        ];
+
+        [$temp, $time, $pressure, $cool, $tplSize, $material, $coating] = $byArt[$product->art]
+            ?? ['185 °C (365 °F)', '50 a 60 seg', 'Media', 'Al aire ambiente', '200 × 200 mm a 300 DPI', 'Sustrato Certificado SubliHD', 'Recubrimiento Polímero HD'];
+
+        return [
+            'temp' => $temp,
+            'time' => $time,
+            'pressure' => $pressure,
+            'cooling' => $cool,
+            'template_size' => $tplSize,
+            'material' => $material,
+            'coating' => $coating,
+        ];
+    }
+
+    /**
+     * Normaliza y valida los parámetros de la URL.
+     *
+     * @return array<string, mixed>
+     */
+    private function filters(Request $request): array
+    {
+        $validSlugs = Category::pluck('slug')->all();
+
+        $categories = collect(explode(',', (string) $request->query('category', '')))
+            ->map(fn ($s) => trim($s))
+            ->filter(fn ($s) => in_array($s, $validSlugs, true))
+            ->values()
+            ->all();
+
+        $priceMin = is_numeric($request->query('price_min')) ? (int) $request->query('price_min') : self::PRICE_MIN;
+        $priceMax = is_numeric($request->query('price_max')) ? (int) $request->query('price_max') : self::PRICE_MAX;
+        $priceMin = max(self::PRICE_MIN, min($priceMin, self::PRICE_MAX));
+        $priceMax = max(self::PRICE_MIN, min($priceMax, self::PRICE_MAX));
+        if ($priceMin > $priceMax) {
+            [$priceMin, $priceMax] = [$priceMax, $priceMin];
+        }
+
+        $technique = $request->query('technique');
+        $sort = $request->query('sort');
+
+        return [
+            'q' => trim((string) $request->query('q', '')),
+            'category' => $categories,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
+            'colors' => array_values(array_intersect(
+                (array) $request->query('colors', []),
+                array_keys(Product::COLORS)
+            )),
+            'technique' => array_key_exists($technique, Product::TECHNIQUES) ? $technique : null,
+            'modality' => array_values(array_intersect((array) $request->query('modality', []), ['inmediata', 'lote'])),
+            'sort' => array_key_exists($sort, Product::SORTS) ? $sort : 'popularidad',
+        ];
+    }
+
+    private function applyFilters(Builder $query, array $f): Builder
+    {
+        if ($f['q'] !== '') {
+            $like = '%'.addcslashes($f['q'], '%_\\').'%';
+            $query->where(function (Builder $w) use ($like) {
+                $w->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhere('subtitle', 'like', $like)
+                    ->orWhere('description', 'like', $like);
+            });
+        }
+
+        if ($f['category']) {
+            $query->whereHas('category', fn (Builder $c) => $c->whereIn('slug', $f['category']));
+        }
+
+        // El extremo del slider significa "sin límite" ($50 = "o menos", $850 = "850+")
+        if ($f['price_min'] > self::PRICE_MIN) {
+            $query->where('price', '>=', $f['price_min']);
+        }
+        if ($f['price_max'] < self::PRICE_MAX) {
+            $query->where('price', '<=', $f['price_max']);
+        }
+
+        if ($f['colors']) {
+            $query->whereIn('base_color', $f['colors']);
+        }
+
+        if ($f['technique']) {
+            $query->where('technique', $f['technique']);
+        }
+
+        if ($f['modality']) {
+            $query->where(function (Builder $w) use ($f) {
+                if (in_array('inmediata', $f['modality'], true)) {
+                    $w->orWhere('is_immediate', true);
+                }
+                if (in_array('lote', $f['modality'], true)) {
+                    $w->orWhere('is_batch', true);
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    private function applySort(Builder $query, string $sort): Builder
+    {
+        return match ($sort) {
+            'precio_asc' => $query->orderBy('price')->orderBy('id'),
+            'precio_desc' => $query->orderByDesc('price')->orderBy('id'),
+            'rating' => $query->orderByDesc('rating')->orderByDesc('reviews_count'),
+            'nuevos' => $query->orderByDesc('id'),
+            default => $query->orderByDesc('popularity')->orderBy('id'),
+        };
+    }
+
+    private function countActiveFilters(array $f): int
+    {
+        return (int) ($f['q'] !== '')
+            + (int) ! empty($f['category'])
+            + (int) ($f['price_min'] > self::PRICE_MIN || $f['price_max'] < self::PRICE_MAX)
+            + count($f['colors'])
+            + (int) ($f['technique'] !== null)
+            + count($f['modality']);
+    }
+}
