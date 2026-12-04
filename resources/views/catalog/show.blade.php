@@ -19,10 +19,10 @@
     $colorHexes = collect(Product::COLORS)->map(fn ($c) => $c[1])->all();
 
     $thumbs = [
-        ['label' => 'Vista Principal', 'tag' => 'Acabado HD 1440 DPI', 'bg' => 'from-primary-50 via-white to-tertiary-50/70'],
-        ['label' => 'Revelado HD', 'tag' => 'Colorimetría CMYK Calibrada', 'bg' => 'from-tertiary-50 via-white to-secondary-50'],
-        ['label' => 'Detalle y Borde', 'tag' => $specs['material'], 'bg' => 'from-secondary-50 via-white to-primary-50'],
-        ['label' => 'Empaque Individual', 'tag' => 'Caja protectora para envío', 'bg' => 'from-ink-50 via-white to-primary-50'],
+        ['label' => 'Vista Frontal', 'angle' => 'front', 'bg' => 'from-primary-50 via-white to-tertiary-50/70'],
+        ['label' => 'Vista Lateral', 'angle' => 'side', 'bg' => 'from-tertiary-50 via-white to-secondary-50'],
+        ['label' => 'Vista Trasera', 'angle' => 'back', 'bg' => 'from-secondary-50 via-white to-primary-50'],
+        ['label' => 'Empaque Individual', 'angle' => 'front', 'bg' => 'from-ink-50 via-white to-primary-50'],
     ];
 @endphp
 <x-auth-layout :title="$product->name">
@@ -37,16 +37,26 @@
           colorNames: @js($colorNames),
           mode: 'archivo',
           thumb: 0,
+          lightbox: false,
           tab: 'ficha',
           fileName: '',
+          artPreviewUrl: '',
           reviewOpen: false,
-          reviewSent: false,
-          reviews: [],
-          newReview: { author: '', text: '' },
           get activeTierIndex() {
+              if (this.qty >= 100) return 3;
               if (this.qty >= 50) return 2;
               if (this.qty >= 12) return 1;
               return 0;
+          },
+          onArtFile(e) {
+              const f = e.target.files[0];
+              if (!f) { this.fileName = ''; this.artPreviewUrl = ''; return; }
+              this.fileName = f.name;
+              if (f.type.startsWith('image/')) {
+                  this.artPreviewUrl = URL.createObjectURL(f);
+              } else {
+                  this.artPreviewUrl = '';
+              }
           },
           get unitPrice() {
               return this.tiers[this.activeTierIndex].price;
@@ -127,27 +137,41 @@
                         {{ $specs['temp'] }} · {{ $product->technique_label }}
                     </span>
 
-                    {{-- Ilustración o foto subida --}}
-                    <div class="h-full w-full p-6 transition-transform duration-500 hover:scale-105"
-                         :class="{
-                             'scale-105 rotate-1': thumb === 1,
-                             'scale-110 -rotate-2': thumb === 2,
-                             'scale-95': thumb === 3
-                         }">
-                        @if ($product->image_path)
-                            <img src="{{ asset($product->image_path) }}" alt="{{ $product->name }}" class="h-full w-full rounded-2xl object-cover">
-                        @else
-                            @foreach (array_keys(Product::COLORS) as $cSlug)
-                                <div x-show="color === '{{ $cSlug }}'" class="h-full w-full" @if ($cSlug !== $product->base_color) x-cloak @endif>
-                                    <x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" />
-                                </div>
-                            @endforeach
-                        @endif
-                    </div>
+                    {{-- Ilustración / foto subida según vista del carrusel (clic para ampliar) --}}
+                    <button id="detail-zoom-btn" type="button" @click="lightbox = true"
+                            class="group/zoom relative block h-full w-full cursor-zoom-in p-6 text-left focus:outline-none"
+                            aria-label="Ampliar imagen del producto">
+                        <div class="h-full w-full transition-transform duration-500 group-hover/zoom:scale-105"
+                             :class="{ 'scale-95': thumb === 3 }">
+                            @if ($product->image_path)
+                                <img x-show="thumb === 0 || thumb === 3" src="{{ asset($product->image_path) }}" alt="{{ $product->name }}" class="h-full w-full rounded-2xl object-cover">
+                                <div x-show="thumb === 1" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$product->base_color" angle="side" /></div>
+                                <div x-show="thumb === 2" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$product->base_color" angle="back" /></div>
+                            @else
+                                @foreach (array_keys(Product::COLORS) as $cSlug)
+                                    <div x-show="color === '{{ $cSlug }}'" class="h-full w-full" @if ($cSlug !== $product->base_color) x-cloak @endif>
+                                        <div x-show="thumb === 0 || thumb === 3" class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="front" /></div>
+                                        <div x-show="thumb === 1" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="side" /></div>
+                                        <div x-show="thumb === 2" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="back" /></div>
+                                    </div>
+                                @endforeach
+                            @endif
+                        </div>
+
+                        {{-- Superposición de la imagen personalizada si el usuario subió una --}}
+                        <template x-if="artPreviewUrl && thumb === 0">
+                            <img :src="artPreviewUrl" alt="Vista previa personalizada"
+                                 class="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-lg object-contain opacity-95 shadow-soft ring-2 ring-white/80">
+                        </template>
+
+                        <span class="absolute bottom-3 right-3 rounded-lg bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink-600 shadow-soft">
+                            🔍 Clic para ampliar
+                        </span>
+                    </button>
                 </div>
 
                 <div class="mt-3 flex items-center justify-between text-[11px] text-ink-400">
-                    <span>Pasa el cursor sobre la vista para detalles de acabado</span>
+                    <span>Haz clic en la imagen para ampliarla</span>
                     <span class="font-bold text-ink-600">SKU: {{ $product->sku }}</span>
                 </div>
 
@@ -158,7 +182,7 @@
                                 :class="thumb === {{ $idx }} ? 'border-primary-700 ring-2 ring-primary-200' : 'border-primary-100 hover:border-primary-300'"
                                 class="overflow-hidden rounded-xl border bg-white text-left transition">
                             <div class="aspect-[4/3] bg-gradient-to-br {{ $t['bg'] }} p-2">
-                                <x-product-visual :product="$product" />
+                                <x-product-visual :product="$product" :angle="$t['angle']" />
                             </div>
                             <p class="truncate border-t border-primary-50 px-2 py-1.5 text-center text-[10px] font-bold text-ink-600">{{ $t['label'] }}</p>
                         </button>
@@ -229,28 +253,23 @@
                 <span class="text-[11px] font-medium text-ink-400">IVA incluido para CFDI 4.0</span>
             </div>
 
-            {{-- Tabla de Mayoreo --}}
+            {{-- Tabla de Mayoreo (4 niveles, sin texto inferior de cotización) --}}
             <div class="mt-4 rounded-2xl border border-primary-100 bg-primary-50/50 p-4">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold text-ink">Precio de Mayoreo para Talleres y Empresas:</span>
-                    <span class="rounded-full bg-tertiary px-2.5 py-0.5 text-[10px] font-extrabold text-white">Ahorra hasta 20%</span>
+                    <span class="rounded-full bg-tertiary px-2.5 py-0.5 text-[10px] font-extrabold text-white">Ahorra hasta 25%</span>
                 </div>
 
-                <div class="mt-3 grid grid-cols-3 gap-2.5">
+                <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     @foreach ($tiers as $idx => $tier)
                         <button type="button" id="tier-{{ $idx }}" @click="qty = {{ $tier['min'] }}"
                                 :class="activeTierIndex === {{ $idx }} ? 'border-primary-700 bg-white ring-2 ring-primary-200 shadow-soft' : 'border-primary-100 bg-white/70 hover:border-primary-300'"
                                 class="rounded-xl border p-2.5 text-center transition">
                             <span class="block text-[10px] font-semibold text-ink-500">{{ $tier['range'] }}</span>
                             <span class="mt-0.5 block font-display text-base font-extrabold text-ink">${{ number_format($tier['price'], 0) }} <span class="text-[10px] font-bold">MXN</span></span>
-                            <span class="mt-0.5 block text-[10px] font-bold {{ $idx === 2 ? 'text-tertiary' : ($idx === 1 ? 'text-primary-700' : 'text-ink-400') }}">{{ $tier['tag'] }}</span>
+                            <span class="mt-0.5 block text-[10px] font-bold {{ $idx >= 2 ? 'text-tertiary' : ($idx === 1 ? 'text-primary-700' : 'text-ink-400') }}">{{ $tier['tag'] }}</span>
                         </button>
                     @endforeach
-                </div>
-
-                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-primary-100 pt-2.5 text-[11px]">
-                    <span class="text-ink-500">¿Requieres más de 500 piezas personalizadas?</span>
-                    <a href="{{ route('home') }}#contacto" class="rounded-md bg-secondary px-2.5 py-1 text-[10px] font-extrabold text-ink hover:bg-secondary-400">Cotizar Mayoreo Taller</a>
                 </div>
             </div>
 
@@ -292,18 +311,34 @@
                 </div>
             </div>
 
-            {{-- Carga de archivo de arte --}}
-            <div x-show="mode !== 'blanco'" x-transition class="mt-4 rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 p-4 text-center">
-                <p class="text-xs font-bold text-ink" x-text="fileName ? 'Archivo listo: ' + fileName : 'Arrastra o selecciona el archivo de arte'"></p>
-                <p class="mt-0.5 text-[11px] text-ink-500">Plantilla recomendada: {{ $specs['template_size'] }}</p>
-                <div class="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs">
-                    <label for="art-file" class="cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-primary-700 shadow-soft ring-1 ring-primary-100 hover:bg-primary-700 hover:text-white">
-                        Examinar Archivo
-                        <input id="art-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.psd,.ai,.svg" class="sr-only"
-                               @change="fileName = $event.target.files[0]?.name || ''">
-                    </label>
-                    <button type="button" @click="$store.cart.notify('Plantilla PSD/AI {{ $product->sku }} ({{ $specs['template_size'] }}) lista para descarga')"
-                            class="font-bold text-tertiary hover:underline">↓ Descargar Plantilla PSD/AI</button>
+            {{-- Carga de archivo de arte con vista previa en vivo en el producto --}}
+            <div x-show="mode !== 'blanco'" x-transition class="mt-4 rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 p-4">
+                <div class="text-center">
+                    <p class="text-xs font-bold text-ink" x-text="fileName ? 'Archivo listo: ' + fileName : 'Arrastra o selecciona la imagen para personalizar'"></p>
+                    <p class="mt-0.5 text-[11px] text-ink-500">Plantilla recomendada: {{ $specs['template_size'] }}</p>
+                    <div class="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs">
+                        <label for="art-file" class="cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-primary-700 shadow-soft ring-1 ring-primary-100 hover:bg-primary-700 hover:text-white">
+                            Subir Imagen
+                            <input id="art-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,.psd,.ai" class="sr-only" @change="onArtFile($event)">
+                        </label>
+                        <button type="button" x-show="fileName" x-cloak @click="fileName = ''; artPreviewUrl = ''" class="text-xs font-bold text-tertiary hover:underline">Quitar</button>
+                    </div>
+                </div>
+
+                {{-- Vista previa de la imagen subida + cómo queda en el producto --}}
+                <div x-show="artPreviewUrl" x-cloak class="mt-4 grid gap-3 border-t border-primary-100 pt-4 sm:grid-cols-2">
+                    <div class="rounded-xl border border-primary-100 bg-white p-3 text-center">
+                        <p class="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-ink-400">Tu Imagen Subida</p>
+                        <img :src="artPreviewUrl" alt="Imagen subida" class="mx-auto h-24 w-24 rounded-lg object-contain">
+                    </div>
+                    <div class="rounded-xl border border-primary-100 bg-white p-3 text-center">
+                        <p class="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-primary-700">Vista Previa en Producto</p>
+                        <div class="relative mx-auto h-24 w-28">
+                            <x-product-visual :product="$product" />
+                            <img :src="artPreviewUrl" alt="Mockup en producto"
+                                 class="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded object-contain opacity-95 shadow-sm ring-1 ring-white/80">
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -332,18 +367,15 @@
                     Comprar Ahora
                 </button>
                 <button type="button" id="detail-add-cart" @click="addToCart(false)" class="btn-outlined flex-1 !border-tertiary-200 !py-3.5 !text-tertiary-600 hover:!border-tertiary hover:!bg-tertiary-50">
-                    + Agregar a Caja POS
+                    + Agregar al carrito
                 </button>
-                <a href="{{ route('home') }}#contacto" class="btn !bg-emerald-600 !px-4 !py-3.5 text-white hover:!bg-emerald-700">
-                    <x-icon name="chat" class="h-4 w-4" /> Taller
-                </a>
             </div>
 
             {{-- Envío --}}
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ink-50 px-4 py-3 text-xs">
                 <div>
                     <p class="font-bold text-ink">Envío a domicilio o recolección en taller</p>
-                    <p class="text-[11px] text-ink-500">CDMX / Monterrey hoy mismo con mensajería exprés · Envíos 24-48h</p>
+                    <p class="text-[11px] text-ink-500">Torreón, Coahuila hoy mismo con mensajería exprés · Envíos 24-48h</p>
                 </div>
                 <button type="button" @click="$store.cart.notify('Envío gratis en pedidos mayores a $1,999 MXN')" class="font-bold text-primary-700 hover:underline">Calcula en el checkout</button>
             </div>
@@ -494,7 +526,7 @@
                         <button id="rev-submit" type="submit" class="btn-primary w-full !py-2.5 !text-xs">Publicar opinión</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="btn-outlined mt-4 w-full">Inicia sesión para escribir una reseña</a>
+                    <a id="rev-login-gate" href="{{ route('login') }}" class="btn-outlined mt-4 w-full">Escribir una Reseña de Compra</a>
                 @endauth
 
                 @if (session('review_status'))
@@ -582,6 +614,36 @@
             @endforeach
         </div>
     </section>
+
+    {{-- ================= LIGHTBOX DE IMAGEN AMPLIADA ================= --}}
+    <div x-show="lightbox" x-cloak x-transition.opacity @click.self="lightbox = false" @keydown.escape.window="lightbox = false"
+         class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Imagen ampliada">
+        <div class="relative w-full max-w-3xl overflow-hidden rounded-3xl bg-white p-6 shadow-2xl">
+            <button type="button" @click="lightbox = false"
+                    class="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-ink-700 hover:bg-primary-700 hover:text-white"
+                    aria-label="Cerrar vista ampliada">✕</button>
+            <div class="relative aspect-[5/4] overflow-hidden rounded-2xl bg-gradient-to-br from-primary-50 via-white to-tertiary-50 p-8">
+                @if ($product->image_path)
+                    <img x-show="thumb === 0 || thumb === 3" src="{{ asset($product->image_path) }}" alt="{{ $product->name }}" class="h-full w-full rounded-2xl object-contain">
+                    <div x-show="thumb === 1" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$product->base_color" angle="side" /></div>
+                    <div x-show="thumb === 2" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$product->base_color" angle="back" /></div>
+                @else
+                    @foreach (array_keys(Product::COLORS) as $cSlug)
+                        <div x-show="color === '{{ $cSlug }}'" class="h-full w-full" @if ($cSlug !== $product->base_color) x-cloak @endif>
+                            <div x-show="thumb === 0 || thumb === 3" class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="front" /></div>
+                            <div x-show="thumb === 1" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="side" /></div>
+                            <div x-show="thumb === 2" x-cloak class="h-full w-full"><x-catalog-art :type="$product->art" :tone="$product->tone" :base="$cSlug" angle="back" /></div>
+                        </div>
+                    @endforeach
+                @endif
+                <template x-if="artPreviewUrl && thumb === 0">
+                    <img :src="artPreviewUrl" alt="Vista previa ampliada"
+                         class="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-xl object-contain opacity-95 shadow-lift ring-2 ring-white">
+                </template>
+            </div>
+            <p class="mt-3 text-center text-xs font-bold text-ink-600">{{ $product->name }} · SKU: {{ $product->sku }}</p>
+        </div>
+    </div>
 </main>
 
 <footer class="mt-14 border-t border-primary-100 bg-white">
@@ -601,8 +663,9 @@
         <div>
             <h3 class="font-display text-xs font-bold uppercase tracking-widest text-ink">Estudio y Contacto</h3>
             <ul class="mt-3 space-y-2 text-xs text-ink-500">
-                <li>hola@sublistation.mx</li>
-                <li>+52 (000) 000 0000</li>
+                <li>Torreón, Coahuila, México</li>
+                <li><a href="mailto:sublistation@gmail.com" class="hover:text-primary-700">sublistation@gmail.com</a></li>
+                <li><a href="tel:+528715020087" class="hover:text-primary-700">+52 871 50 200 87</a></li>
                 <li>Lun – Sáb · 9:00 a 19:00 h</li>
             </ul>
         </div>
@@ -610,14 +673,18 @@
             <h3 class="font-display text-xs font-bold uppercase tracking-widest text-ink">Insignias del Taller</h3>
             <div class="mt-3 space-y-2 text-xs">
                 <p class="rounded-xl bg-tertiary-50 px-3 py-2 font-bold text-tertiary-700">100% Hecho en México · Tintas ecológicas</p>
-                <p class="rounded-xl bg-primary-50 px-3 py-2 font-bold text-primary-700">Precios de Mayoreo POS · Facturación CFDI 4.0</p>
+                <p class="rounded-xl bg-primary-50 px-3 py-2 font-bold text-primary-700">Precios de Mayoreo · Facturación CFDI 4.0</p>
             </div>
         </div>
     </div>
     <div class="border-t border-primary-100">
         <div class="mx-auto flex max-w-[88rem] flex-col items-center justify-between gap-2 px-4 py-4 text-[11px] text-ink-400 sm:flex-row sm:px-6">
             <p>© {{ date('Y') }} Sublistation México. Todos los derechos reservados.</p>
-            <div class="flex gap-4"><a href="#" class="hover:text-primary-700">Términos de Servicio</a><a href="#" class="hover:text-primary-700">Aviso de Privacidad</a></div>
+            <div class="flex gap-4">
+                <a href="{{ route('legal.terms') }}" class="hover:text-primary-700">Términos de Servicio</a>
+                <a href="{{ route('legal.privacy') }}" class="hover:text-primary-700">Aviso de Privacidad</a>
+                <a href="{{ route('legal.reprint') }}" class="hover:text-primary-700">Políticas de Reimpresión</a>
+            </div>
         </div>
     </div>
 </footer>

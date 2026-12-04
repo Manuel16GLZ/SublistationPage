@@ -14,10 +14,10 @@
            x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
            @keydown.escape.window="$store.cart.open = false"
-           class="fixed inset-y-0 right-0 z-[65] flex w-full max-w-md flex-col bg-white shadow-2xl" aria-label="Carrito POS">
+           class="fixed inset-y-0 right-0 z-[65] flex w-full max-w-md flex-col bg-white shadow-2xl" aria-label="Carrito">
         <div class="flex items-center justify-between border-b border-primary-100 px-6 py-4">
             <div>
-                <h2 class="font-display text-lg font-bold text-ink">Carrito POS</h2>
+                <h2 class="font-display text-lg font-bold text-ink">Carrito</h2>
                 <p class="text-xs text-ink-400"><span x-text="$store.cart.count"></span> artículo(s)</p>
             </div>
             <button type="button" @click="$store.cart.open = false" class="flex h-9 w-9 items-center justify-center rounded-full text-ink-500 hover:bg-primary-50" aria-label="Cerrar carrito">

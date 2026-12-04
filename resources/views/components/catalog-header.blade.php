@@ -2,7 +2,7 @@
 @php
     $links = [
         'inicio' => ['Inicio', route('home'), 'M2.25 12 11.2 3.05a1.13 1.13 0 0 1 1.6 0L21.75 12M4.5 9.75v10.13c0 .62.5 1.12 1.13 1.12H9.75v-4.88c0-.62.5-1.12 1.13-1.12h2.25c.62 0 1.13.5 1.13 1.13V21h4.13c.62 0 1.12-.5 1.12-1.13V9.75M8.25 21h8.25'],
-        'catalogo' => ['Catálogo POS', route('catalog'), null],
+        'catalogo' => ['Catálogo', route('catalog'), null],
         'carrito' => ['Carrito y Checkout', route('cart'), null],
         'cuenta' => ['Mi Cuenta / Pedidos', auth()->check() ? route('account') : route('login'), null],
     ];
@@ -80,7 +80,7 @@
                     <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-600"></span> Estado Taller Activo
                 </span>
                 <span class="text-ink-500">Prensas térmicas al 100% · Despacho en 24-48h</span>
-                <span class="hidden font-semibold text-ink-600 md:inline">Caja POS: <span class="text-ink">TERMINAL-MTY-02</span></span>
+                <span class="hidden font-semibold text-ink-600 md:inline">Taller: <span class="text-ink">Torreón, Coahuila</span></span>
             </div>
             <div class="flex items-center gap-2">
                 <span class="rounded-md bg-secondary-100 px-2 py-0.5 font-bold text-secondary-800">🔥 Mayoreo Exprés: 35% OFF en +24 piezas</span>

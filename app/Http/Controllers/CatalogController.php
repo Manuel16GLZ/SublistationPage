@@ -8,6 +8,7 @@ use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -26,6 +27,20 @@ class CatalogController extends Controller
         $total = (clone $query)->count();
 
         $products = $this->applySort($query, $filters['sort'])->take($limit)->get();
+
+        // Respaldo por similitud (por si hay errores de dedo como "goorra", "tasa", "termoo")
+        if ($total === 0 && $filters['q'] !== '') {
+            $similarIds = $this->fuzzyProductIds($filters['q']);
+            if ($similarIds) {
+                $fuzzyFilters = array_merge($filters, ['q' => '']);
+                $fuzzyQuery = $this->applyFilters(
+                    Product::query()->active()->with('category')->whereIn('id', $similarIds),
+                    $fuzzyFilters
+                );
+                $total = (clone $fuzzyQuery)->count();
+                $products = $this->applySort($fuzzyQuery, $filters['sort'])->take($limit)->get();
+            }
+        }
 
         $categories = Category::query()
             ->withCount(['products as products_count' => fn ($q) => $q->where('is_active', true)])
@@ -60,9 +75,10 @@ class CatalogController extends Controller
 
         $basePrice = (float) $product->price;
         $tiers = [
-            ['min' => 1,  'max' => 11,   'range' => '1 a 11 '.$product->price_unit.'s',  'price' => $basePrice,                  'tag' => '1x '.$product->price_unit],
-            ['min' => 12, 'max' => 49,   'range' => '12 a 49 '.$product->price_unit.'s', 'price' => round($basePrice * 0.86, 2), 'tag' => '14% Descuento'],
-            ['min' => 50, 'max' => null, 'range' => '50+ '.$product->price_unit.'s',     'price' => round($basePrice * 0.80, 2), 'tag' => 'Precio Taller'],
+            ['min' => 1,   'max' => 11,   'range' => '1 a 11 pzs',   'price' => $basePrice,                  'tag' => '1x '.$product->price_unit],
+            ['min' => 12,  'max' => 49,   'range' => '12 a 49 pzs',  'price' => round($basePrice * 0.86, 2), 'tag' => '14% Descuento'],
+            ['min' => 50,  'max' => 99,   'range' => '50 a 99 pzs',  'price' => round($basePrice * 0.80, 2), 'tag' => '20% Descuento'],
+            ['min' => 100, 'max' => null, 'range' => '+100 pzs',     'price' => round($basePrice * 0.75, 2), 'tag' => '25% Descuento'],
         ];
 
         $related = Product::active()
@@ -203,13 +219,24 @@ class CatalogController extends Controller
     private function applyFilters(Builder $query, array $f): Builder
     {
         if ($f['q'] !== '') {
-            $like = '%'.addcslashes($f['q'], '%_\\').'%';
-            $query->where(function (Builder $w) use ($like) {
-                $w->where('name', 'like', $like)
-                    ->orWhere('sku', 'like', $like)
-                    ->orWhere('subtitle', 'like', $like)
-                    ->orWhere('description', 'like', $like);
-            });
+            $tokens = collect(preg_split('/\s+/', Str::lower(Str::ascii($f['q']))))
+                ->map(fn ($t) => trim($t))
+                ->filter()
+                ->values();
+
+            foreach ($tokens as $token) {
+                $variants = $this->wordVariants($token);
+                $query->where(function (Builder $w) use ($variants) {
+                    foreach ($variants as $v) {
+                        $like = '%'.addcslashes($v, '%_\\').'%';
+                        $w->orWhere('name', 'like', $like)
+                            ->orWhere('sku', 'like', $like)
+                            ->orWhere('subtitle', 'like', $like)
+                            ->orWhere('description', 'like', $like)
+                            ->orWhereHas('category', fn (Builder $c) => $c->where('name', 'like', $like));
+                    }
+                });
+            }
         }
 
         if ($f['category']) {
@@ -265,5 +292,58 @@ class CatalogController extends Controller
             + count($f['colors'])
             + (int) ($f['technique'] !== null)
             + count($f['modality']);
+    }
+
+    /**
+     * Genera variantes singular/plural en español para tolerar mayúsculas, acentos y plurales.
+     *
+     * @return list<string>
+     */
+    private function wordVariants(string $word): array
+    {
+        $list = [$word];
+        if (strlen($word) > 4 && str_ends_with($word, 'es')) {
+            $list[] = substr($word, 0, -2);
+        }
+        if (strlen($word) > 3 && str_ends_with($word, 's')) {
+            $list[] = substr($word, 0, -1);
+        }
+
+        return array_values(array_unique($list));
+    }
+
+    /**
+     * Busca IDs por similitud aproximada (levenshtein / similar_text) cuando LIKE no encuentra nada.
+     *
+     * @return list<int>
+     */
+    private function fuzzyProductIds(string $rawQuery): array
+    {
+        $needle = Str::lower(Str::ascii(trim($rawQuery)));
+        if (strlen($needle) < 2) {
+            return [];
+        }
+
+        return Product::active()->with('category')->get(['id', 'category_id', 'name', 'sku'])
+            ->filter(function (Product $p) use ($needle) {
+                $haystack = Str::lower(Str::ascii($p->name.' '.$p->sku.' '.($p->category?->name ?? '')));
+                foreach (preg_split('/[\s\-]+/', $haystack) as $part) {
+                    if ($part === '') {
+                        continue;
+                    }
+                    if (str_contains($part, $needle) || str_contains($needle, $part)) {
+                        return true;
+                    }
+                    similar_text($needle, $part, $pct);
+                    $maxDist = strlen($needle) <= 4 ? 1 : 2;
+                    if ($pct >= 70 || levenshtein($needle, $part) <= $maxDist) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
+            ->pluck('id')
+            ->all();
     }
 }

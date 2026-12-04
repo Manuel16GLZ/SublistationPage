@@ -169,7 +169,7 @@
                     <div>
                         <label for="terms" class="flex cursor-pointer items-start gap-2.5 text-[12px] leading-snug text-ink-600">
                             <input id="terms" name="terms" type="checkbox" value="1" class="auth-check mt-0.5" @checked(old('terms'))>
-                            <span>He leído y acepto los <a href="#" class="font-semibold text-primary-700 hover:underline">Términos y Condiciones de Servicio</a> y el <a href="#" class="font-semibold text-primary-700 hover:underline">Aviso de Privacidad Integral de Datos</a> de Sublistation México.</span>
+                            <span>He leído y acepto los <a href="{{ route('legal.terms') }}" target="_blank" class="font-semibold text-primary-700 hover:underline">Términos y Condiciones de Servicio</a> y el <a href="{{ route('legal.privacy') }}" target="_blank" class="font-semibold text-primary-700 hover:underline">Aviso de Privacidad Integral de Datos</a> de Sublistation México.</span>
                         </label>
                         @error('terms')<p class="mt-1.5 text-xs font-medium text-tertiary-600" role="alert">{{ $message }}</p>@enderror
                     </div>

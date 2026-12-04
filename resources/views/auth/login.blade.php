@@ -87,7 +87,7 @@
         <aside class="flex flex-col justify-between gap-6 bg-primary-50/80 p-6 sm:p-8">
             <div>
                 <span class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-primary-700 shadow-soft">
-                    <span class="h-2 w-2 rounded-full bg-primary-600"></span> Torreon, Coahuila
+                    <span class="h-2 w-2 rounded-full bg-primary-600"></span> Torreón, Coahuila
                 </span>
             </div>
 

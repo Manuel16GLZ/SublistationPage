@@ -14,7 +14,7 @@ class AdminAccountSeeder extends Seeder
             [
                 'name' => 'locomotora',
                 'phone' => '5500000000',
-                'state' => 'Ciudad de México',
+                'state' => 'Coahuila',
                 'company_name' => 'Sublistation Administración',
                 'account_type' => User::TYPE_NEGOCIO,
                 'role' => User::ROLE_ADMIN,

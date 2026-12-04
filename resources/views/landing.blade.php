@@ -29,7 +29,7 @@
 
         <ul class="hidden items-center gap-1 text-sm font-semibold text-ink-600 lg:flex">
             <li><a id="nav-inicio" href="#inicio" class="rounded-lg bg-primary-700 px-3.5 py-2 text-xs font-bold text-white">Inicio</a></li>
-            <li><a id="nav-categorias" href="{{ route('catalog') }}" class="rounded-lg px-3.5 py-2 text-xs transition hover:bg-primary-50 hover:text-primary-700">Catálogo POS</a></li>
+            <li><a id="nav-categorias" href="{{ route('catalog') }}" class="rounded-lg px-3.5 py-2 text-xs transition hover:bg-primary-50 hover:text-primary-700">Catálogo</a></li>
             <li><a id="nav-proceso" href="#proceso" class="rounded-lg px-3.5 py-2 text-xs transition hover:bg-primary-50 hover:text-primary-700">Proceso</a></li>
             <li><a id="nav-taller" href="#taller" class="rounded-lg px-3.5 py-2 text-xs transition hover:bg-primary-50 hover:text-primary-700">Taller</a></li>
             <li><a id="nav-contacto" href="#contacto" class="rounded-lg px-3.5 py-2 text-xs transition hover:bg-primary-50 hover:text-primary-700">Contacto</a></li>
@@ -55,7 +55,7 @@
     <div x-show="open" x-cloak x-transition class="border-t border-primary-100 bg-white px-4 pb-4 lg:hidden">
         <ul class="flex flex-col gap-1 py-3 text-sm font-semibold text-ink-700">
             <li><a @click="open=false" href="#inicio" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Inicio</a></li>
-            <li><a @click="open=false" href="{{ route('catalog') }}" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Catálogo POS</a></li>
+            <li><a @click="open=false" href="{{ route('catalog') }}" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Catálogo</a></li>
             <li><a @click="open=false" href="#proceso" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Proceso</a></li>
             <li><a @click="open=false" href="#taller" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Taller</a></li>
             <li><a @click="open=false" href="#contacto" class="block rounded-xl px-4 py-3 hover:bg-primary-50">Contacto</a></li>
@@ -92,7 +92,7 @@
             </p>
             <div class="mt-7">
                 <a id="hero-catalogo" href="{{ route('catalog') }}" class="btn-primary !rounded-xl !px-6 !py-3.5">
-                    Explorar Catálogo POS
+                    Explorar Catálogo
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
                 </a>
             </div>
@@ -254,7 +254,7 @@
                     <x-workshop-art />
                 </div>
                 <div class="mt-4 flex items-center justify-between text-xs text-white">
-                    <span class="rounded-full bg-white/15 px-3 py-1 font-bold">Taller Central · CDMX & Monterrey</span>
+                    <span class="rounded-full bg-white/15 px-3 py-1 font-bold">Taller Central · Torreón, Coahuila</span>
                     <span class="font-semibold text-secondary">Capacidad +3,500 pzas/día</span>
                 </div>
             </div>
@@ -351,8 +351,9 @@
         <div>
             <h3 class="font-display text-xs font-bold uppercase tracking-widest text-ink">Estudio y Contacto</h3>
             <ul class="mt-4 space-y-2.5 text-xs text-ink-500">
-                <li><a href="mailto:hola@sublistation.mx" class="transition hover:text-primary-700">hola@sublistation.mx</a></li>
-                <li><a href="tel:+520000000000" class="transition hover:text-primary-700">+52 (000) 000 0000</a></li>
+                <li>Torreón, Coahuila, México</li>
+                <li><a href="mailto:sublistation@gmail.com" class="transition hover:text-primary-700">sublistation@gmail.com</a></li>
+                <li><a href="tel:+528715020087" class="transition hover:text-primary-700">+52 871 50 200 87</a></li>
                 <li>Lun – Sáb · 9:00 a 19:00 h</li>
             </ul>
         </div>
@@ -370,9 +371,9 @@
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-[11px] text-ink-400 sm:flex-row sm:px-6 lg:px-8">
             <p>© {{ date('Y') }} Sublistation México. Todos los derechos reservados.</p>
             <div class="flex gap-5">
-                <a href="#" class="transition hover:text-primary-700">Términos de Servicio</a>
-                <a href="#" class="transition hover:text-primary-700">Aviso de Privacidad</a>
-                <a href="#" class="transition hover:text-primary-700">Políticas de Reimpresión</a>
+                <a href="{{ route('legal.terms') }}" class="transition hover:text-primary-700">Términos de Servicio</a>
+                <a href="{{ route('legal.privacy') }}" class="transition hover:text-primary-700">Aviso de Privacidad</a>
+                <a href="{{ route('legal.reprint') }}" class="transition hover:text-primary-700">Políticas de Reimpresión</a>
             </div>
         </div>
     </div>

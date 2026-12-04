@@ -21,7 +21,7 @@
 
     $colorSwatchRing = fn ($hex) => $hex === '#FFFFFF' ? 'border border-ink-200' : '';
 @endphp
-<x-auth-layout title="Catálogo POS">
+<x-auth-layout title="Catálogo">
 <x-cart-drawer />
 
 <x-catalog-header :active="$navActive" />
@@ -185,29 +185,6 @@
                 </fieldset>
 
                 <noscript><button type="submit" class="btn-primary mt-4 w-full">Aplicar filtros</button></noscript>
-
-                {{-- Paleta gráfica --}}
-                <div class="mt-5 flex items-center justify-between rounded-xl bg-primary-50 px-3 py-2.5">
-                    <span class="flex items-center gap-2 text-[11px] font-bold text-ink-700">
-                        <span class="flex -space-x-1">
-                            <span class="h-3.5 w-3.5 rounded-full border border-white bg-primary-700"></span>
-                            <span class="h-3.5 w-3.5 rounded-full border border-white bg-tertiary"></span>
-                            <span class="h-3.5 w-3.5 rounded-full border border-white bg-secondary"></span>
-                        </span>
-                        Paleta Gráfica
-                    </span>
-                    <button type="button" id="palette-compare" @click="$store.cart.notify('Comparador de paleta CMYK vs. pantalla: próximamente')"
-                            class="rounded-md bg-white px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-primary-700 shadow-soft hover:bg-primary-700 hover:text-white">Comparar</button>
-                </div>
-            </div>
-
-            {{-- Soporte técnico --}}
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-800 via-primary-700 to-primary-600 p-5 text-white shadow-lift">
-                <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-tertiary/40 blur-2xl"></div>
-                <p class="relative text-[10px] font-extrabold uppercase tracking-widest text-secondary">Soporte técnico</p>
-                <h3 class="relative mt-1.5 font-display text-base font-bold leading-snug text-white">¿Cargas un archivo vectorial complejo?</h3>
-                <p class="relative mt-2 text-[11px] leading-relaxed text-primary-100">Nuestro equipo revisa tu archivo (AI, PSD o PDF) y convierte de RGB a perfil CMYK sin costo, antes de producir.</p>
-                <a id="support-icc" href="{{ route('home') }}#contacto" class="relative mt-4 inline-flex w-full items-center justify-center rounded-lg bg-secondary px-3 py-2.5 text-xs font-bold text-ink transition hover:bg-secondary-400">Evaluar Portafolio ICC</a>
             </div>
         </aside>
 
@@ -295,14 +272,12 @@
                                 <a id="detail-{{ $product->sku }}" href="{{ route('catalog.show', $product) }}"
                                    class="btn-outlined mt-3.5 w-full !rounded-lg !py-2 !text-xs">Ver Detalle del Producto</a>
 
-                                <div class="mt-2 flex gap-2">
+                                <div class="mt-2">
                                     <button type="button" id="add-{{ $product->sku }}" @click="$store.cart.add(@js($payload))"
-                                            class="btn-primary flex-1 !rounded-lg !px-3 !py-2.5 !text-xs">
+                                            class="btn-primary w-full !rounded-lg !px-3 !py-2.5 !text-xs">
                                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                                        Carrito POS
+                                        Agregar al carrito
                                     </button>
-                                    <button type="button" @click="$store.cart.notify('Plantillas PSD/AI para {{ $product->sku }}: próximamente')"
-                                            class="btn-secondary !rounded-lg !px-3 !py-2.5 !text-xs">Plantilla</button>
                                 </div>
                             </div>
                         </article>
@@ -350,7 +325,7 @@
                         </div>
                         <p class="text-xs font-bold text-ink-500">Stock: <span x-text="quick.stock"></span></p>
                     </div>
-                    <button type="button" @click="$store.cart.add(quick); quick = null" class="btn-primary mt-4 w-full !py-3.5">+ Agregar al Carrito POS</button>
+                    <button type="button" @click="$store.cart.add(quick); quick = null" class="btn-primary mt-4 w-full !py-3.5">+ Agregar al carrito</button>
                 </div>
             </template>
         </div>
@@ -361,8 +336,13 @@
 
 <footer class="mt-10 border-t border-primary-100 bg-white">
     <div class="mx-auto flex max-w-[88rem] flex-col items-center justify-between gap-2 px-4 py-5 text-[11px] text-ink-400 sm:flex-row sm:px-6">
-        <p>© {{ date('Y') }} Sublistation · Estudio Creativo MX. Precios en MXN con IVA desglosado.</p>
-        <p class="flex gap-4"><a href="{{ route('home') }}" class="hover:text-primary-700">Inicio</a><a href="{{ route('home') }}#contacto" class="hover:text-primary-700">Contacto</a><a href="#" class="hover:text-primary-700">Términos de Mayoreo</a></p>
+        <p>© {{ date('Y') }} Sublistation · Torreón, Coahuila. Precios en MXN con IVA desglosado.</p>
+        <p class="flex gap-4">
+            <a href="{{ route('home') }}" class="hover:text-primary-700">Inicio</a>
+            <a href="{{ route('legal.terms') }}" class="hover:text-primary-700">Términos y Condiciones</a>
+            <a href="{{ route('legal.privacy') }}" class="hover:text-primary-700">Aviso de Privacidad</a>
+            <a href="{{ route('legal.reprint') }}" class="hover:text-primary-700">Políticas de Reimpresión</a>
+        </p>
     </div>
 </footer>
 <script>

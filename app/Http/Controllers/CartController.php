@@ -93,9 +93,11 @@ class CartController extends Controller
                 $base = (float) $product->price;
 
                 // Descuento automático por volumen igual que en el detalle
-                $unit = $qty >= 50
-                    ? round($base * 0.80, 2)
-                    : ($qty >= 12 ? round($base * 0.86, 2) : $base);
+                $unit = $qty >= 100
+                    ? round($base * 0.75, 2)
+                    : ($qty >= 50
+                        ? round($base * 0.80, 2)
+                        : ($qty >= 12 ? round($base * 0.86, 2) : $base));
 
                 $lineTotal = round($unit * $qty, 2);
                 $subtotal += $lineTotal;
@@ -146,7 +148,7 @@ class CartController extends Controller
                 'shipping_cost' => $shipping,
                 'recipient_name' => $data['recipient_name'],
                 'recipient_phone' => $data['recipient_phone'],
-                'shipping_address' => ($data['shipping_address'] ?? null) ?: 'Recolección Taller Obrera, CDMX',
+                'shipping_address' => ($data['shipping_address'] ?? null) ?: 'Recolección Taller Centro, Torreón, Coahuila',
                 'requires_invoice' => (bool) ($data['requires_invoice'] ?? false),
                 'rfc' => $data['rfc'] ?? null,
                 'razon_social' => $data['razon_social'] ?? null,

@@ -13,8 +13,38 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $nonWhiteMug = Product::active()
+        ->with('category')
+        ->where('name', 'not like', '%Taza Blanca%')
+        ->whereHas('category', fn ($q) => $q->whereNotIn('slug', ['sudaderas', 'camisetas']))
+        ->orderByDesc('popularity')
+        ->latest('id')
+        ->take(3)
+        ->get();
+
+    $hoodie = Product::active()
+        ->with('category')
+        ->whereHas('category', fn ($q) => $q->where('slug', 'sudaderas'))
+        ->orderByDesc('popularity')
+        ->latest('id')
+        ->first();
+
+    $featuredProducts = $nonWhiteMug->when($hoodie, fn ($c) => $c->push($hoodie));
+
+    if ($featuredProducts->count() < 4) {
+        $extra = Product::active()
+            ->with('category')
+            ->whereNotIn('id', $featuredProducts->pluck('id'))
+            ->where('name', 'not like', '%Taza Blanca%')
+            ->orderByDesc('popularity')
+            ->latest('id')
+            ->take(4 - $featuredProducts->count())
+            ->get();
+        $featuredProducts = $featuredProducts->concat($extra);
+    }
+
     return view('landing', [
-        'featuredProducts' => Product::active()->with('category')->orderByDesc('popularity')->latest('id')->take(4)->get(),
+        'featuredProducts' => $featuredProducts,
     ]);
 })->name('home');
 
@@ -23,6 +53,10 @@ Route::get('/catalogo/version', fn () => response()->json([
     'version' => Cache::get('catalog_version', '1'),
 ]))->name('catalog.version');
 Route::get('/catalogo/{product:slug}', [CatalogController::class, 'show'])->name('catalog.show');
+
+Route::get('/terminos-y-condiciones', fn () => view('legal.show', ['slug' => 'terms', 'title' => 'Términos y Condiciones de Servicio']))->name('legal.terms');
+Route::get('/aviso-de-privacidad', fn () => view('legal.show', ['slug' => 'privacy', 'title' => 'Aviso de Privacidad Integral']))->name('legal.privacy');
+Route::get('/politicas-de-reimpresion', fn () => view('legal.show', ['slug' => 'reprint', 'title' => 'Políticas de Reimpresión y Garantía']))->name('legal.reprint');
 
 Route::middleware('auth')->group(function () {
     Route::post('/catalogo/{product:slug}/resenas', [CatalogController::class, 'storeReview'])->name('catalog.reviews.store');
@@ -58,6 +92,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/usuarios/{user}/rol', [AdminUserController::class, 'updateRole'])->name('users.role');
     Route::delete('/usuarios/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 });
+
+Route::get('/terminos-y-condiciones', fn () => view('legal.show', ['slug' => 'terms', 'title' => 'Términos y Condiciones de Servicio']))->name('legal.terms');
+Route::get('/aviso-de-privacidad', fn () => view('legal.show', ['slug' => 'privacy', 'title' => 'Aviso de Privacidad Integral']))->name('legal.privacy');
+Route::get('/politicas-de-reimpresion', fn () => view('legal.show', ['slug' => 'reprint', 'title' => 'Políticas de Reimpresión y Garantía']))->name('legal.reprint');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

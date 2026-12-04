@@ -23,10 +23,27 @@
           submitting: false,
           errorMsg: '',
           successOrder: null,
+          step2Done: false,
+          step3Done: false,
+
+          get step1Done() {
+              return $store.cart.items.length > 0 || !!this.successOrder;
+          },
+          get stepStates() {
+              const s1 = this.step1Done;
+              const s2 = !!this.successOrder || (s1 && (this.step2Done || this.step3Done));
+              const s3 = !!this.successOrder || (s1 && this.step3Done);
+              const s4 = !!this.successOrder;
+              return [s1, s2, s3, s4];
+          },
+          get progressPercent() {
+              return this.stepStates.filter(Boolean).length * 25;
+          },
 
           unitFor(item) {
               const prod = this.catalog[item.sku];
               const base = prod ? Number(prod.price) : Number(item.price);
+              if (item.qty >= 100) return Math.round(base * 0.75 * 100) / 100;
               if (item.qty >= 50) return Math.round(base * 0.80 * 100) / 100;
               if (item.qty >= 12) return Math.round(base * 0.86 * 100) / 100;
               return base;
@@ -125,23 +142,33 @@
       }">
 
     {{-- ===== Barra de progreso 4 pasos ===== --}}
-    <div class="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-primary-100 bg-white p-4 shadow-soft md:grid-cols-4">
-        @foreach ([
-            ['01', 'Carrito Validado', true],
-            ['02', 'Envío & CFDI 4.0', true],
-            ['03', 'Pago Seguro', false],
-            ['04', 'A Prensa Térmica', false],
-        ] as [$stepNum, $stepTitle, $done])
-            <div class="flex items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold {{ $done ? 'bg-primary-700 text-white' : 'bg-primary-50 text-ink-500' }}">
-                    {{ $done ? '✓' : $stepNum }}
-                </span>
-                <div>
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Paso {{ $stepNum }}</p>
-                    <p class="font-display text-xs font-bold text-ink">{{ $stepTitle }}</p>
+    <div class="relative mb-5 rounded-2xl border border-primary-100 bg-white p-4 shadow-soft">
+        <div class="pointer-events-none absolute left-10 right-10 top-[31px] hidden h-1.5 overflow-hidden rounded-full bg-primary-100 md:block">
+            <div class="h-full rounded-full gradient-brand transition-all duration-500" :style="'width: ' + progressPercent + '%'"></div>
+        </div>
+        <div class="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-primary-100 md:hidden">
+            <div class="h-full rounded-full gradient-brand transition-all duration-500" :style="'width: ' + progressPercent + '%'"></div>
+        </div>
+        <div class="relative z-10 grid grid-cols-2 gap-3 md:grid-cols-4">
+            @foreach ([
+                [0, '01', 'Carrito Validado'],
+                [1, '02', 'Envío & CFDI 4.0'],
+                [2, '03', 'Pago Seguro'],
+                [3, '04', 'A Prensa Térmica'],
+            ] as [$stepIdx, $stepNum, $stepTitle])
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ring-4 ring-white transition-colors duration-300"
+                          :class="stepStates[{{ $stepIdx }}] ? 'bg-primary-700 text-white' : 'bg-primary-50 text-ink-500'"
+                          x-text="stepStates[{{ $stepIdx }}] ? '✓' : '{{ $stepNum }}'">
+                        {{ $stepIdx === 0 ? '✓' : $stepNum }}
+                    </span>
+                    <div class="rounded-lg bg-white/95 pr-2">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-ink-400">Paso {{ $stepNum }}</p>
+                        <p class="font-display text-xs font-bold text-ink">{{ $stepTitle }}</p>
+                    </div>
                 </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
     </div>
 
     {{-- ===== Banner Línea Activa ===== --}}
@@ -184,9 +211,9 @@
             <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-700">
                 <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.76L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
             </span>
-            <h1 class="mt-4 font-display text-2xl font-bold text-ink">Tu Carrito POS está vacío</h1>
+            <h1 class="mt-4 font-display text-2xl font-bold text-ink">Tu Carrito está vacío</h1>
             <p class="mt-1 text-sm text-ink-500">Agrega tazas, playeras, termos o stickers desde el catálogo para cotizar y enviar a taller.</p>
-            <a href="{{ route('catalog') }}" class="btn-primary mt-6">Explorar Catálogo POS</a>
+            <a href="{{ route('catalog') }}" class="btn-primary mt-6">Explorar Catálogo</a>
         </div>
     </template>
 
@@ -253,7 +280,7 @@
             </section>
 
             {{-- Método de Envío o Recolección --}}
-            <section class="rounded-3xl border border-primary-100 bg-white p-5 shadow-soft sm:p-6">
+            <section @click="step2Done = true" @input="step2Done = true" class="rounded-3xl border border-primary-100 bg-white p-5 shadow-soft sm:p-6">
                 <div class="flex items-center justify-between">
                     <h2 class="font-display text-base font-bold text-ink">Método de Envío o Recolección</h2>
                     <span class="rounded-md bg-secondary-100 px-2.5 py-0.5 text-[10px] font-bold text-secondary-800">Cobertura Total MX</span>
@@ -264,11 +291,11 @@
                             :class="shipping === 'recoleccion' ? 'border-primary-700 bg-primary-50/70 ring-1 ring-primary-300' : 'border-primary-100 bg-white'"
                             class="rounded-2xl border p-4 text-left transition">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-ink">Recolección Taller Obrera</span>
+                            <span class="text-xs font-bold text-ink">Recolección Taller Torreón</span>
                             <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">GRATIS</span>
                         </div>
-                        <p class="mt-1 text-[11px] text-ink-500">CDMX · Sin costo de envío</p>
-                        <p class="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-semibold text-ink-600">Av. Artesanos 412, Col. Obrera, CDMX · Mañana 11:30 AM</p>
+                        <p class="mt-1 text-[11px] text-ink-500">Torreón, Coahuila · Sin costo de envío</p>
+                        <p class="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-semibold text-ink-600">Blvd. Independencia #1240, Col. Centro, Torreón, Coah. · Mañana 11:30 AM</p>
                     </button>
 
                     <button type="button" @click="shipping = 'envio'"
@@ -295,7 +322,7 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label for="checkout-address" class="mb-1 block text-xs font-semibold text-ink-700">Calle, Número Exterior e Interior y Colonia</label>
-                        <input id="checkout-address" type="text" x-model="shippingAddress" class="auth-input !pl-4" placeholder="Av. Artesanos 412, Col. Obrera, Cuauhtémoc, CDMX">
+                        <input id="checkout-address" type="text" x-model="shippingAddress" class="auth-input !pl-4" placeholder="Blvd. Independencia #1240, Col. Centro, Torreón, Coah.">
                     </div>
                 </div>
             </section>
@@ -341,7 +368,7 @@
             </section>
 
             {{-- Método de Pago --}}
-            <section class="rounded-3xl border border-primary-100 bg-white p-5 shadow-soft sm:p-6">
+            <section @click="step3Done = true" @input="step3Done = true" class="rounded-3xl border border-primary-100 bg-white p-5 shadow-soft sm:p-6">
                 <div class="flex items-center justify-between">
                     <h2 class="font-display text-base font-bold text-ink">Método de Pago Seguro (Cifrado 256-bit)</h2>
                     <span class="text-[11px] font-bold text-tertiary">● Terminal POS activa</span>

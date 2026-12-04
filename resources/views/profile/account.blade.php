@@ -71,7 +71,7 @@
                     <p class="font-display text-lg font-extrabold text-primary-700">{{ $user->discount_rate }}% <span class="text-[10px] font-bold text-ink-400">OFF</span></p>
                 </div>
                 <a id="account-edit-btn" href="{{ route('account.edit') }}" class="btn-outlined !px-4 !py-3 !text-xs">Editar Perfil</a>
-                <a href="{{ route('catalog') }}" class="btn-primary !px-5 !py-3">+ Nuevo Pedido POS</a>
+                <a href="{{ route('catalog') }}" class="btn-primary !px-5 !py-3">+ Nuevo Pedido</a>
             </div>
         </div>
     </section>
@@ -134,7 +134,7 @@
                         [2, 'Revisión Técnica CMYK', 'Perfil ICC aprobado sin desajustes de color.'],
                         [3, 'Prensado Térmico (200°C)', 'Transferencia de tinta directa en prensa industrial a 3.6 bares.'],
                         [4, 'Control de Calidad', 'Inspección de brillo cerámico y empaque anti-roturas.'],
-                        [5, 'Ruta Exprés CDMX', 'Guía asignada: '.($order->tracking_code ?? 'Por asignar')],
+                        [5, 'Ruta Exprés Torreón', 'Guía asignada: '.($order->tracking_code ?? 'Por asignar')],
                     ] as [$sNum, $sTitle, $sDesc])
                         @php
                             $state = $order->step > $sNum ? 'done' : ($order->step === $sNum ? 'now' : 'next');
@@ -200,7 +200,7 @@
             <div class="rounded-3xl border border-dashed border-primary-200 bg-white p-12 text-center">
                 <p class="font-display text-lg font-bold text-ink">No tienes pedidos activos en prensa ahora mismo</p>
                 <p class="mt-1 text-xs text-ink-500">Explora el catálogo y envía tu próximo lote a producción.</p>
-                <a href="{{ route('catalog') }}" class="btn-primary mt-5">Ir al Catálogo POS</a>
+                <a href="{{ route('catalog') }}" class="btn-primary mt-5">Ir al Catálogo</a>
             </div>
         @endforelse
     </section>
