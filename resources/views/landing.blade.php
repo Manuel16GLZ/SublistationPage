@@ -41,9 +41,7 @@
                 <span x-show="$store.cart.count > 0" x-cloak x-text="$store.cart.count" class="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-tertiary px-1 text-[10px] font-bold text-white"></span>
             </a>
             @auth
-                <a id="nav-account" href="{{ auth()->user()->isAdmin() ? route('admin.products.index') : route('account') }}" class="btn-primary hidden !px-5 !py-2.5 !text-xs sm:inline-flex">
-                    {{ auth()->user()->isAdmin() ? 'Panel Admin' : 'Mi cuenta ('.auth()->user()->name.')' }}
-                </a>
+                <x-user-menu />
             @else
                 <a id="nav-login" href="{{ route('login') }}" class="hidden rounded-lg px-3.5 py-2 text-xs font-bold text-ink-600 transition hover:bg-primary-50 hover:text-primary-700 sm:inline-flex">Iniciar Sesión</a>
                 <a id="nav-register" href="{{ route('register') }}" class="btn-primary hidden !px-5 !py-2.5 !text-xs sm:inline-flex">Registrarse</a>

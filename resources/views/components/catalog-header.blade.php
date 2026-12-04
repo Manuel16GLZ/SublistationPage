@@ -31,10 +31,6 @@
         </nav>
 
         <div class="flex items-center gap-2">
-            <span class="hidden items-center gap-1 rounded-lg border border-primary-100 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-600 md:inline-flex">
-                MXN <x-icon name="chevron-down" class="h-3 w-3" />
-            </span>
-
             @auth
                 <button id="catnav-cart" type="button" @click="$store.cart.open = true" aria-label="Abrir carrito"
                         class="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-600 transition hover:bg-primary-50 hover:text-primary-700">
@@ -50,11 +46,7 @@
             @endauth
 
             @auth
-                @if (auth()->user()->isAdmin())
-                    <a id="catnav-admin" href="{{ route('admin.products.index') }}" class="btn-primary hidden !rounded-lg !px-4 !py-2 !text-xs sm:inline-flex">Panel Admin</a>
-                @else
-                    <a id="catnav-account" href="{{ route('account') }}" class="btn-primary hidden !rounded-lg !px-4 !py-2 !text-xs sm:inline-flex">Mi cuenta ({{ auth()->user()->name }})</a>
-                @endif
+                <x-user-menu />
             @else
                 <a id="catnav-login" href="{{ route('login') }}" class="hidden px-2 text-xs font-bold text-ink-600 transition hover:text-primary-700 sm:inline-block">Iniciar Sesión</a>
                 <a id="catnav-register" href="{{ route('register') }}" class="btn-primary hidden !rounded-lg !px-4 !py-2 !text-xs sm:inline-flex">Registrarse</a>

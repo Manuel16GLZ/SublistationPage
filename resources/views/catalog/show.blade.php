@@ -460,63 +460,78 @@
                     </div>
 
                     <div class="mt-4 space-y-2 text-[11px] text-ink-500">
-                        @foreach ([5, 4, 3, 2, 1] as $stars)
+                        @foreach ($starPercents as $stars => $pct)
                             <div class="flex items-center gap-2">
                                 <span class="w-16 shrink-0">{{ $stars }} estrellas</span>
                                 <div class="h-2 flex-1 overflow-hidden rounded-full bg-primary-100">
-                                    <div class="h-full rounded-full bg-primary-700" style="width: 0%"></div>
+                                    <div class="h-full rounded-full bg-primary-700" style="width: {{ $pct }}%"></div>
                                 </div>
-                                <span class="w-8 text-right font-bold">0%</span>
+                                <span class="w-8 text-right font-bold">{{ $pct }}%</span>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
-                <button type="button" @click="reviewOpen = !reviewOpen" class="btn-outlined mt-4 w-full">
-                    Escribir una Reseña de Compra
-                </button>
+                @auth
+                    <button type="button" @click="reviewOpen = !reviewOpen" class="btn-outlined mt-4 w-full">
+                        Escribir una Reseña de Compra
+                    </button>
 
-                <form x-show="reviewOpen" x-cloak @submit.prevent="submitReview()" class="mt-4 space-y-3 rounded-2xl border border-primary-100 bg-ink-50 p-4">
-                    <input type="text" x-model="newReview.author" required placeholder="Tu nombre o estudio" class="w-full rounded-xl border-primary-100 text-xs">
-                    <textarea x-model="newReview.text" required rows="3" placeholder="Cuéntanos cómo fue tu experiencia..." class="w-full rounded-xl border-primary-100 text-xs"></textarea>
-                    <button type="submit" class="btn-primary w-full !py-2.5 !text-xs">Publicar opinión</button>
-                </form>
-                <p x-show="reviewSent" x-cloak class="mt-2 text-xs font-bold text-primary-700">¡Gracias! Tu reseña se agregó a la vista.</p>
+                    <form x-show="reviewOpen" x-cloak method="POST" action="{{ route('catalog.reviews.store', $product) }}" class="mt-4 space-y-3 rounded-2xl border border-primary-100 bg-ink-50 p-4">
+                        @csrf
+                        <div>
+                            <label for="rev-rating" class="mb-1 block text-xs font-bold text-ink-700">Calificación</label>
+                            <select id="rev-rating" name="rating" class="w-full rounded-xl border-primary-100 text-xs font-bold">
+                                <option value="5">5 estrellas — Excelente</option>
+                                <option value="4">4 estrellas — Muy bueno</option>
+                                <option value="3">3 estrellas — Bueno</option>
+                                <option value="2">2 estrellas — Regular</option>
+                                <option value="1">1 estrella — Malo</option>
+                            </select>
+                        </div>
+                        <textarea name="comment" required rows="3" placeholder="Cuéntanos cómo fue tu experiencia..." class="w-full rounded-xl border-primary-100 text-xs"></textarea>
+                        @error('comment')<p class="text-xs font-bold text-tertiary-600">{{ $message }}</p>@enderror
+                        <button id="rev-submit" type="submit" class="btn-primary w-full !py-2.5 !text-xs">Publicar opinión</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="btn-outlined mt-4 w-full">Inicia sesión para escribir una reseña</a>
+                @endauth
+
+                @if (session('review_status'))
+                    <p class="mt-2 text-xs font-bold text-primary-700">{{ session('review_status') }}</p>
+                @endif
             </div>
 
             <div class="space-y-4">
                 <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold text-ink-700">Reseñas verificadas del producto (<span x-text="reviews.length"></span>)</span>
+                    <span class="font-bold text-ink-700">Reseñas verificadas del producto ({{ $reviews->count() }})</span>
                     <span class="font-semibold text-ink-400">Ordenadas por: Más recientes</span>
                 </div>
 
-                <template x-if="reviews.length === 0">
-                    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary-200 bg-primary-50/20 px-6 py-12 text-center">
-                        <p class="font-display text-sm font-bold text-ink">Aún no hay comentarios ni reseñas</p>
-                        <p class="mt-1 text-xs text-ink-400">Sé el primero en compartir tu opinión sobre este artículo.</p>
-                    </div>
-                </template>
-
-                <template x-for="(rev, i) in reviews" :key="i">
+                @forelse ($reviews as $rev)
                     <article class="flex gap-4 rounded-2xl border border-primary-100 bg-primary-50/30 p-5">
-                        <div class="hidden h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white p-2 shadow-soft sm:block">
+                        <div class="hidden h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 shadow-soft sm:block">
                             <x-product-visual :product="$product" />
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs font-bold text-ink" x-text="rev.author + ' (' + rev.company + ')'"></p>
-                                <span class="text-[11px] text-ink-400" x-text="rev.date"></span>
+                                <p class="text-xs font-bold text-ink">{{ $rev->author_name }}</p>
+                                <span class="text-[11px] text-ink-400">{{ $rev->created_at->diffForHumans() }}</span>
                             </div>
                             <div class="mt-1 flex text-secondary">
-                                @for ($s = 0; $s < 5; $s++)
-                                    <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="m10 1.5 2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.8l6-.8z"/></svg>
+                                @for ($s = 1; $s <= 5; $s++)
+                                    <svg class="h-3.5 w-3.5 {{ $s <= $rev->rating ? 'text-secondary' : 'text-ink-200' }}" fill="currentColor" viewBox="0 0 20 20"><path d="m10 1.5 2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.8l6-.8z"/></svg>
                                 @endfor
                             </div>
-                            <p class="mt-2 text-xs leading-relaxed text-ink-600" x-text="'“' + rev.text + '”'"></p>
-                            <p class="mt-2 text-[10px] font-semibold text-ink-400" x-text="rev.meta"></p>
+                            <p class="mt-2 text-xs leading-relaxed text-ink-600">“{{ $rev->comment }}”</p>
                         </div>
                     </article>
-                </template>
+                @empty
+                    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary-200 bg-primary-50/20 px-6 py-12 text-center">
+                        <p class="font-display text-sm font-bold text-ink">Aún no hay comentarios ni reseñas</p>
+                        <p class="mt-1 text-xs text-ink-400">Sé el primero en compartir tu opinión sobre este artículo.</p>
+                    </div>
+                @endforelse
             </div>
         </div>
     </section>

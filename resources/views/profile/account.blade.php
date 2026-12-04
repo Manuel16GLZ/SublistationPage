@@ -70,11 +70,8 @@
                     <p class="text-[9px] font-extrabold uppercase tracking-widest text-ink-400">Descuento Prensa Activo</p>
                     <p class="font-display text-lg font-extrabold text-primary-700">{{ $user->discount_rate }}% <span class="text-[10px] font-bold text-ink-400">OFF</span></p>
                 </div>
+                <a id="account-edit-btn" href="{{ route('account.edit') }}" class="btn-outlined !px-4 !py-3 !text-xs">Editar Perfil</a>
                 <a href="{{ route('catalog') }}" class="btn-primary !px-5 !py-3">+ Nuevo Pedido POS</a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button id="account-logout" type="submit" class="btn-outlined !px-4 !py-3 !text-xs">Cerrar Sesión</button>
-                </form>
             </div>
         </div>
     </section>

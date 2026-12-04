@@ -36,6 +36,14 @@
                    class="rounded-lg px-3.5 py-2 transition {{ $active === 'pedidos' ? 'bg-primary-700 text-white' : 'text-ink-600 hover:bg-primary-50' }}">
                     Pedidos
                 </a>
+                <a id="admin-nav-reviews" href="{{ route('admin.reviews.index') }}"
+                   class="rounded-lg px-3.5 py-2 transition {{ $active === 'resenas' ? 'bg-primary-700 text-white' : 'text-ink-600 hover:bg-primary-50' }}">
+                    Reseñas
+                </a>
+                <a id="admin-nav-users" href="{{ route('admin.users.index') }}"
+                   class="rounded-lg px-3.5 py-2 transition {{ $active === 'usuarios' ? 'bg-primary-700 text-white' : 'text-ink-600 hover:bg-primary-50' }}">
+                    Usuarios
+                </a>
                 <a href="{{ route('catalog') }}" class="rounded-lg px-3.5 py-2 text-ink-600 hover:bg-primary-50">
                     Ver Catálogo
                 </a>

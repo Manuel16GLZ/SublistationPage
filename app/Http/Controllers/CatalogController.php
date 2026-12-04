@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -82,12 +84,48 @@ class CatalogController extends Controller
             $related = $related->concat($extra);
         }
 
+        $reviews = $product->reviews()->with('user')->where('is_approved', true)->latest()->get();
+        $totalReviews = $reviews->count();
+        $starPercents = [];
+        foreach ([5, 4, 3, 2, 1] as $star) {
+            $starPercents[$star] = $totalReviews > 0
+                ? (int) round($reviews->where('rating', $star)->count() / $totalReviews * 100)
+                : 0;
+        }
+
         return view('catalog.show', [
             'product' => $product,
             'tiers' => $tiers,
             'related' => $related,
             'specs' => $this->specsFor($product),
+            'reviews' => $reviews,
+            'starPercents' => $starPercents,
         ]);
+    }
+
+    public function storeReview(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['required', 'string', 'min:3', 'max:1000'],
+        ], [
+            'comment.required' => 'Escribe tu comentario antes de publicar.',
+            'comment.min' => 'El comentario debe tener al menos 3 caracteres.',
+        ]);
+
+        Review::create([
+            'product_id' => $product->id,
+            'user_id' => $request->user()->id,
+            'author_name' => $request->user()->name,
+            'rating' => $data['rating'],
+            'comment' => $data['comment'],
+            'is_approved' => true,
+        ]);
+
+        Review::syncProductStats($product);
+
+        return redirect()->to(route('catalog.show', $product).'#opiniones')
+            ->with('review_status', '¡Gracias! Tu reseña ha sido publicada.');
     }
 
     /**

@@ -7,8 +7,10 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CartController extends Controller
@@ -60,13 +62,16 @@ class CartController extends Controller
         }
 
         $skus = collect($data['items'])->pluck('sku')->unique()->all();
-        $products = Product::whereIn('sku', $skus)->get()->keyBy('sku');
 
-        if ($products->isEmpty()) {
-            return response()->json(['message' => 'No se encontraron los productos seleccionados.'], 422);
-        }
+        $order = DB::transaction(function () use ($data, $skus, $request) {
+            $products = Product::whereIn('sku', $skus)->lockForUpdate()->get()->keyBy('sku');
 
-        $order = DB::transaction(function () use ($data, $products, $request) {
+            if ($products->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => ['No se encontraron los productos seleccionados.'],
+                ]);
+            }
+
             $subtotal = 0;
             $totalPieces = 0;
             $preparedItems = [];
@@ -77,6 +82,14 @@ class CartController extends Controller
                     continue;
                 }
                 $qty = (int) $row['qty'];
+
+                if ($product->stock < $qty) {
+                    throw ValidationException::withMessages([
+                        'items' => ["Stock insuficiente para \"{$product->name}\" (disponibles: {$product->stock})."],
+                    ]);
+                }
+
+                $product->decrement('stock', $qty);
                 $base = (float) $product->price;
 
                 // Descuento automático por volumen igual que en el detalle
@@ -133,7 +146,7 @@ class CartController extends Controller
                 'shipping_cost' => $shipping,
                 'recipient_name' => $data['recipient_name'],
                 'recipient_phone' => $data['recipient_phone'],
-                'shipping_address' => $data['shipping_address'] ?: 'Recolección Taller Obrera, CDMX',
+                'shipping_address' => ($data['shipping_address'] ?? null) ?: 'Recolección Taller Obrera, CDMX',
                 'requires_invoice' => (bool) ($data['requires_invoice'] ?? false),
                 'rfc' => $data['rfc'] ?? null,
                 'razon_social' => $data['razon_social'] ?? null,
@@ -158,6 +171,8 @@ class CartController extends Controller
 
             return $order;
         });
+
+        Cache::forever('catalog_version', (string) microtime(true));
 
         return response()->json([
             'ok' => true,
