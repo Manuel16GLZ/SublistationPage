@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\DesignVaultItem;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
 use App\Support\MexicanStates;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -31,7 +33,7 @@ class AccountController extends Controller
             ->where('status', 'entregado')
             ->get();
 
-        $vaultItems = $user->designVaultItems()->get();
+        $vaultItems = $user->designVaultItems()->with('product')->get();
 
         return view('profile.account', [
             'user' => $user,
@@ -107,7 +109,61 @@ class AccountController extends Controller
             'tone' => 'blue',
         ]);
 
-        return back()->with('account_status', 'Diseño agregado a tu Bóveda ICC.');
+        return back()->with('account_status', 'Diseño agregado a tu Bóveda de Diseños.');
+    }
+
+    public function uploadProductDesign(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'image' => ['required', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:5120'],
+            'product_id' => ['required', 'exists:products,id'],
+            'color_label' => ['nullable', 'string', 'max:60'],
+        ], [
+            'image.mimes' => 'Solo se guardan imágenes (.png, .jpg, .webp o .svg) en la Bóveda de Diseños.',
+            'image.max' => 'La imagen no debe pesar más de 5 MB.',
+        ]);
+
+        $product = Product::findOrFail($data['product_id']);
+        $file = $request->file('image');
+        $dir = public_path('uploads/vault');
+        File::ensureDirectoryExists($dir);
+        $name = Str::uuid().'.'.$file->extension();
+        $file->move($dir, $name);
+
+        $item = DesignVaultItem::create([
+            'user_id' => $request->user()->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'product_sku' => $product->sku,
+            'product_slug' => $product->slug,
+            'color_label' => $data['color_label'] ?? null,
+            'filename' => Str::limit($file->getClientOriginalName(), 140, ''),
+            'image_path' => 'uploads/vault/'.$name,
+            'dimension_tag' => $product->sku,
+            'icc_profile' => 'Personalizado · '.$product->name,
+            'status' => 'Guardado',
+            'art' => $product->art ?: 'mug',
+            'tone' => $product->tone ?: 'blue',
+        ]);
+
+        return response()->json([
+            'id' => $item->id,
+            'filename' => $item->filename,
+            'image_url' => asset($item->image_path),
+        ], 201);
+    }
+
+    public function destroyVault(Request $request, DesignVaultItem $vaultItem): RedirectResponse
+    {
+        abort_unless($vaultItem->user_id === $request->user()->id, 403);
+
+        if ($vaultItem->image_path) {
+            File::delete(public_path($vaultItem->image_path));
+        }
+
+        $vaultItem->delete();
+
+        return back()->with('account_status', 'Diseño eliminado de tu Bóveda de Diseños.');
     }
 
     public function edit(Request $request): View

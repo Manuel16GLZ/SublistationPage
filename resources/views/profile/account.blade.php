@@ -6,7 +6,7 @@
       x-data="{
           tab: '{{ $errors->any() ? 'datos' : 'activos' }}',
           yearFilter: 'all',
-          vaultModal: false,
+          vaultPreview: null,
           reorderItems(items) {
               items.forEach(i => $store.cart.add({ sku: i.sku, name: i.name, price: Number(i.unit_price), unit: 'pieza' }, Number(i.quantity)));
               $store.cart.open = true;
@@ -91,7 +91,7 @@
         <button id="acctab-boveda" type="button" @click="tab = 'boveda'"
                 :class="tab === 'boveda' ? 'bg-primary-700 text-white shadow-soft' : 'bg-white text-ink-600 border border-primary-100 hover:border-primary-300'"
                 class="rounded-xl px-4 py-2.5 text-xs font-bold transition">
-            Bóveda de Diseños y Perfiles ICC ({{ $vaultItems->count() }})
+            Bóveda de Diseños ({{ $vaultItems->count() }})
         </button>
         <button id="acctab-datos" type="button" @click="tab = 'datos'"
                 :class="tab === 'datos' ? 'bg-primary-700 text-white shadow-soft' : 'bg-white text-ink-600 border border-primary-100 hover:border-primary-300'"
@@ -269,47 +269,94 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="flex items-center gap-2 font-display text-lg font-bold text-ink">
-                    Bóveda de Diseños y Perfiles ICC
-                    <span class="rounded bg-tertiary-50 px-2 py-0.5 text-[10px] font-extrabold text-tertiary">Listos para imprimir</span>
+                    Bóveda de Diseños
+                    <span class="rounded bg-tertiary-50 px-2 py-0.5 text-[10px] font-extrabold text-tertiary">{{ $vaultItems->count() }} guardados</span>
                 </h2>
-                <p class="text-xs text-ink-500">Tus plantillas calibradas en memoria de taller. Sin costos de revisión ni demoras de pre-prensa.</p>
+                <p class="text-xs text-ink-500">Imágenes que has subido para personalizar tus productos. Revisa el detalle del producto o elimina los que ya no necesites.</p>
             </div>
-            <button type="button" @click="vaultModal = !vaultModal" class="btn-outlined !py-2 !text-xs">+ Subir Nuevo Vector (.AI / .PDF)</button>
         </div>
 
-        <form x-show="vaultModal" x-cloak method="POST" action="{{ route('account.vault') }}" class="mt-4 grid gap-3 rounded-2xl border border-primary-100 bg-primary-50/50 p-4 sm:grid-cols-4">
-            @csrf
-            <input type="text" name="filename" required placeholder="Nombre_Archivo.ai" class="rounded-xl border-primary-100 text-xs">
-            <input type="text" name="dimension_tag" required placeholder="Mug 20×9.5cm" class="rounded-xl border-primary-100 text-xs">
-            <input type="text" name="icc_profile" required placeholder="MUG_Rigid_Bright_v4" class="rounded-xl border-primary-100 text-xs">
-            <div class="flex gap-2">
-                <select name="art" class="flex-1 rounded-xl border-primary-100 text-xs">
-                    <option value="mug">Taza</option>
-                    <option value="tee">Playera</option>
-                    <option value="tumbler">Termo</option>
-                    <option value="stickers">Stickers</option>
-                </select>
-                <button type="submit" class="btn-primary !py-2 !text-xs">Guardar</button>
-            </div>
-        </form>
-
         <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($vaultItems as $v)
-                <article class="flex flex-col overflow-hidden rounded-2xl border border-primary-100 bg-white shadow-soft">
-                    <div class="relative aspect-[4/3] bg-gradient-to-br from-primary-50 via-white to-tertiary-50/50 p-4">
-                        <span class="absolute right-2.5 top-2.5 rounded bg-ink px-2 py-0.5 text-[10px] font-bold text-white">{{ $v->dimension_tag }}</span>
-                        <x-catalog-art :type="$v->art" :tone="$v->tone" base="blanco" />
+            @forelse ($vaultItems as $v)
+                @php
+                    $prodName = $v->product_name ?? $v->product?->name ?? 'Diseño personalizado';
+                    $prodSku = $v->product_sku ?? $v->product?->sku ?? $v->dimension_tag;
+                    $prodSlug = $v->product_slug ?? $v->product?->slug;
+                    $imgUrl = $v->image_path ? asset($v->image_path) : null;
+                @endphp
+                <article class="group flex flex-col overflow-hidden rounded-2xl border border-primary-100 bg-white shadow-soft">
+                    <div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-primary-50 via-white to-tertiary-50/50 p-3">
+                        @if ($imgUrl)
+                            <button type="button"
+                                    @click="vaultPreview = { url: @js($imgUrl), filename: @js($v->filename), product: @js($prodName), sku: @js($prodSku), color: @js($v->color_label) }"
+                                    class="block h-full w-full cursor-zoom-in overflow-hidden rounded-xl bg-white p-2 shadow-sm">
+                                <img src="{{ $imgUrl }}" alt="{{ $v->filename }}" class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105">
+                            </button>
+                        @else
+                            <x-catalog-art :type="$v->art" :tone="$v->tone" base="blanco" />
+                        @endif
+                        @if ($prodSku)
+                            <span class="pointer-events-none absolute left-3 top-3 rounded bg-ink/85 px-2 py-0.5 text-[10px] font-bold text-white">{{ $prodSku }}</span>
+                        @endif
                     </div>
                     <div class="flex flex-1 flex-col p-4">
-                        <p class="truncate text-xs font-bold text-ink" title="{{ $v->filename }}">{{ $v->filename }}</p>
-                        <p class="mt-0.5 text-[10px] text-ink-400">{{ $v->icc_profile }}</p>
-                        <div class="mt-3 flex items-center justify-between pt-2">
-                            <span class="text-[10px] font-bold text-emerald-700">✓ {{ $v->status }}</span>
-                            <a href="{{ route('catalog') }}" class="btn-primary !rounded-lg !px-3 !py-1.5 !text-[11px]">Planchar</a>
+                        <p class="text-[10px] font-extrabold uppercase tracking-wider text-primary-700">Producto personalizado</p>
+                        <h3 class="mt-0.5 line-clamp-2 font-display text-sm font-bold leading-snug text-ink">{{ $prodName }}</h3>
+                        <p class="mt-1 truncate text-[11px] font-semibold text-ink-600" title="{{ $v->filename }}">Archivo: {{ $v->filename }}</p>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-ink-400">
+                            @if ($v->color_label)
+                                <span>Color: <strong class="text-ink-600">{{ $v->color_label }}</strong></span>
+                            @endif
+                            <span>{{ $v->created_at?->format('d/m/Y H:i') }}</span>
+                        </div>
+                        <div class="mt-auto flex items-center justify-between gap-2 border-t border-primary-100 pt-3">
+                            @if ($prodSlug)
+                                <a href="{{ route('catalog.show', $prodSlug) }}" class="btn-outlined !rounded-lg !px-3 !py-1.5 !text-[11px]">Ver Producto</a>
+                            @else
+                                <a href="{{ route('catalog') }}" class="btn-outlined !rounded-lg !px-3 !py-1.5 !text-[11px]">Ir al Catálogo</a>
+                            @endif
+                            <form method="POST" action="{{ route('account.vault.destroy', $v) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-600 hover:text-white">
+                                    Eliminar
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </article>
-            @endforeach
+            @empty
+                <div class="col-span-full rounded-2xl border border-dashed border-primary-200 bg-primary-50/30 p-10 text-center">
+                    <p class="font-display text-base font-bold text-ink">Aún no tienes diseños en tu Bóveda</p>
+                    <p class="mt-1 text-xs text-ink-500">Cada imagen que subas al personalizar un producto en el catálogo se guardará aquí automáticamente.</p>
+                    <a href="{{ route('catalog') }}" class="btn-primary mt-4 !text-xs">Explorar Catálogo</a>
+                </div>
+            @endforelse
+        </div>
+
+        {{-- Modal de vista ampliada de diseño --}}
+        <div x-show="vaultPreview" x-cloak x-transition.opacity @click.self="vaultPreview = null" @keydown.escape.window="vaultPreview = null"
+             class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Detalle del diseño">
+            <div class="relative w-full max-w-2xl overflow-hidden rounded-3xl bg-white p-6 shadow-2xl">
+                <button type="button" @click="vaultPreview = null"
+                        class="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-ink-700 hover:bg-primary-700 hover:text-white"
+                        aria-label="Cerrar">✕</button>
+                <template x-if="vaultPreview">
+                    <div>
+                        <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-primary-50/50 p-4">
+                            <img :src="vaultPreview.url" :alt="vaultPreview.filename" class="h-full w-full object-contain">
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-primary-700" x-text="vaultPreview.sku || 'Diseño personalizado'"></p>
+                            <h3 class="mt-0.5 font-display text-lg font-bold text-ink" x-text="vaultPreview.product"></h3>
+                            <p class="mt-1 text-xs text-ink-500">
+                                Archivo: <strong class="text-ink" x-text="vaultPreview.filename"></strong>
+                                <span x-show="vaultPreview.color" x-text="' · Color: ' + vaultPreview.color"></span>
+                            </p>
+                        </div>
+                    </div>
+                </template>
+            </div>
         </div>
     </section>
 

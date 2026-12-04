@@ -41,6 +41,9 @@
           tab: 'ficha',
           fileName: '',
           artPreviewUrl: '',
+          vaultSaving: false,
+          vaultSaved: false,
+          vaultError: '',
           reviewOpen: false,
           get activeTierIndex() {
               if (this.qty >= 100) return 3;
@@ -48,12 +51,47 @@
               if (this.qty >= 12) return 1;
               return 0;
           },
-          onArtFile(e) {
+          async onArtFile(e) {
               const f = e.target.files[0];
-              if (!f) { this.fileName = ''; this.artPreviewUrl = ''; return; }
+              if (!f) {
+                  this.fileName = '';
+                  this.artPreviewUrl = '';
+                  this.vaultSaved = false;
+                  this.vaultError = '';
+                  return;
+              }
               this.fileName = f.name;
+              this.vaultSaved = false;
+              this.vaultError = '';
               if (f.type.startsWith('image/')) {
                   this.artPreviewUrl = URL.createObjectURL(f);
+                  @auth
+                  this.vaultSaving = true;
+                  try {
+                      const fd = new FormData();
+                      fd.append('image', f);
+                      fd.append('product_id', @js($product->id));
+                      fd.append('color_label', this.colorNames[this.color] || this.color);
+                      const res = await fetch(@js(route('account.vault.upload')), {
+                          method: 'POST',
+                          headers: {
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                          },
+                          body: fd
+                      });
+                      if (res.ok) {
+                          this.vaultSaved = true;
+                      } else {
+                          const err = await res.json().catch(() => ({}));
+                          this.vaultError = err.message || 'No se pudo guardar en tu Bóveda de Diseños.';
+                      }
+                  } catch (err) {
+                      this.vaultError = 'No se pudo guardar en tu Bóveda de Diseños.';
+                  } finally {
+                      this.vaultSaving = false;
+                  }
+                  @endauth
               } else {
                   this.artPreviewUrl = '';
               }
@@ -321,8 +359,16 @@
                             Subir Imagen
                             <input id="art-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,.psd,.ai" class="sr-only" @change="onArtFile($event)">
                         </label>
-                        <button type="button" x-show="fileName" x-cloak @click="fileName = ''; artPreviewUrl = ''" class="text-xs font-bold text-tertiary hover:underline">Quitar</button>
+                        <button type="button" x-show="fileName" x-cloak @click="fileName = ''; artPreviewUrl = ''; vaultSaved = false; vaultError = ''" class="text-xs font-bold text-tertiary hover:underline">Quitar</button>
                     </div>
+                    <p x-show="vaultSaving" x-cloak class="mt-2 text-[11px] font-bold text-primary-700">Guardando en tu Bóveda de Diseños...</p>
+                    <p x-show="vaultSaved" x-cloak class="mt-2 text-[11px] font-bold text-emerald-700">✓ Guardado automáticamente en tu Bóveda de Diseños</p>
+                    <p x-show="vaultError" x-cloak x-text="vaultError" class="mt-2 text-[11px] font-bold text-tertiary-600"></p>
+                    @guest
+                        <p x-show="artPreviewUrl" x-cloak class="mt-2 text-[11px] text-ink-500">
+                            <a href="{{ route('login') }}" class="font-bold text-primary-700 hover:underline">Inicia sesión</a> para guardar esta imagen en tu Bóveda de Diseños.
+                        </p>
+                    @endguest
                 </div>
 
                 {{-- Vista previa de la imagen subida + cómo queda en el producto --}}

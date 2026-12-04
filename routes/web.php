@@ -69,6 +69,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/mi-cuenta/datos-fiscales', [AccountController::class, 'updateFiscal'])->name('account.fiscal');
     Route::post('/mi-cuenta/avatar', [AccountController::class, 'updateAvatar'])->name('account.avatar');
     Route::post('/mi-cuenta/boveda', [AccountController::class, 'storeVault'])->name('account.vault');
+    Route::post('/mi-cuenta/boveda/personalizacion', [AccountController::class, 'uploadProductDesign'])->name('account.vault.upload');
+    Route::delete('/mi-cuenta/boveda/{vaultItem}', [AccountController::class, 'destroyVault'])->name('account.vault.destroy');
     Route::get('/dashboard', fn () => auth()->user()->isAdmin() ? redirect()->route('admin.products.index') : redirect()->route('account'))->name('dashboard');
 });
 
