@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\SmsPasswordResetController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,21 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+
+    // Recuperacion de contrasena por SMS (Twilio Verify, servicio de prueba)
+    Route::get('forgot-password-sms', [SmsPasswordResetController::class, 'create'])
+        ->name('password.sms.request');
+
+    Route::post('forgot-password-sms', [SmsPasswordResetController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.sms.send');
+
+    Route::get('reset-password-sms', [SmsPasswordResetController::class, 'showVerify'])
+        ->name('password.sms.verify');
+
+    Route::post('reset-password-sms', [SmsPasswordResetController::class, 'verify'])
+        ->middleware('throttle:6,1')
+        ->name('password.sms.verify.store');
 });
 
 Route::middleware('auth')->group(function () {

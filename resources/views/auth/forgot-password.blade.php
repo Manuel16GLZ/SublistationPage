@@ -22,4 +22,8 @@
             </x-primary-button>
         </div>
     </form>
+
+    <div class="mt-4 text-sm text-center">
+        <a href="{{ route('password.sms.request') }}" class="text-primary-700 hover:underline">Recuperarla por SMS en su lugar</a>
+    </div>
 </x-guest-layout>
