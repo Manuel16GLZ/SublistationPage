@@ -131,6 +131,16 @@
                       this.errorMsg = json.message || 'Revisa los datos del pedido.';
                       return;
                   }
+                  // Pago real con Stripe: la respuesta trae la URL
+                  // de Stripe en json.redirect y hay que ir ahi
+                  // en lugar de mostrar el pedido como confirmado.
+                  // Solo para Stripe: los demas pedidos usan la
+                  // pantalla de exito de abajo con su folio.
+                  if (json.redirect && json.redirect.includes('stripe.com')) {
+                      $store.cart.clear();
+                      window.location.href = json.redirect;
+                      return;
+                  }
                   $store.cart.clear();
                   this.successOrder = json;
               } catch (e) {

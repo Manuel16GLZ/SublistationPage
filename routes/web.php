@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\StripeController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Product;
 use Illuminate\Support\Facades\Cache;
@@ -53,6 +54,11 @@ Route::get('/catalogo/version', fn () => response()->json([
     'version' => Cache::get('catalog_version', '1'),
 ]))->name('catalog.version');
 Route::get('/catalogo/{product:slug}', [CatalogController::class, 'show'])->name('catalog.show');
+
+// Pago real con Stripe Checkout (modo de prueba)
+Route::get('/pago/exito', [StripeController::class, 'success'])->name('stripe.success');
+Route::get('/pago/cancelado', [StripeController::class, 'cancel'])->name('stripe.cancel');
+Route::post('/webhook/stripe', [StripeController::class, 'webhook'])->name('stripe.webhook');
 
 Route::get('/terminos-y-condiciones', fn () => view('legal.show', ['slug' => 'terms', 'title' => 'Términos y Condiciones de Servicio']))->name('legal.terms');
 Route::get('/aviso-de-privacidad', fn () => view('legal.show', ['slug' => 'privacy', 'title' => 'Aviso de Privacidad Integral']))->name('legal.privacy');

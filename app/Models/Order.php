@@ -14,6 +14,7 @@ class Order extends Model
         'requires_invoice', 'rfc', 'razon_social', 'regimen_fiscal', 'uso_cfdi',
         'payment_method', 'coupon_code', 'discount_amount', 'subtotal', 'tax_amount',
         'total', 'notes', 'tracking_code', 'estimated_delivery',
+        'stripe_session_id', 'payment_status', 'paid_at',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'total' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 

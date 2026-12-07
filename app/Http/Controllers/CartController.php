@@ -176,6 +176,29 @@ class CartController extends Controller
 
         Cache::forever('catalog_version', (string) microtime(true));
 
+        // Pago real con Stripe: solo para tarjeta y Mercado Pago.
+        // SPEI y OXXO se quedan como antes (pago manual, sin pasarela).
+        // El pedido queda en pendiente_pago hasta que Stripe
+        // confirme el pago por webhook; ahi pasa a en_prensa.
+        if (in_array($data['payment_method'], ['tarjeta', 'mercadopago'], true)) {
+            $order->forceFill(['status' => 'pendiente_pago', 'step' => 1])->save();
+
+            try {
+                $paymentUrl = StripeController::createCheckoutUrl($order->fresh('items'));
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => 'No se pudo abrir el pago con Stripe. Tu pedido quedo guardado como ' . $order->folio . ', intenta de nuevo.',
+                ], 422);
+            }
+
+            return response()->json([
+                'ok' => true,
+                'folio' => $order->folio,
+                'total' => (float) $order->total,
+                'redirect' => $paymentUrl,
+            ]);
+        }
+
         return response()->json([
             'ok' => true,
             'folio' => $order->folio,
