@@ -94,13 +94,15 @@
                 <div class="grid gap-x-4 gap-y-4 sm:grid-cols-2">
                     <x-auth-field label="Nombre Completo *" name="name" icon="user">
                         <input id="name" name="name" type="text" value="{{ old('name') }}" required autocomplete="name"
-                               placeholder="Ej. Sofía Hernández Vega"
+                               placeholder="Ej. Sofía Hernández Vega" maxlength="120"
+                               pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+"
+                               title="Solo letras, acentos, espacios, guion, apóstrofo y punto"
                                class="auth-input @error('name') auth-input-error @enderror">
                     </x-auth-field>
 
                     <x-auth-field label="Correo Electrónico *" name="email" icon="mail">
                         <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="username"
-                               placeholder="sofia@diseno.mx"
+                               placeholder="sofia@diseno.mx" maxlength="255"
                                class="auth-input @error('email') auth-input-error @enderror">
                     </x-auth-field>
 
@@ -130,7 +132,7 @@
                     <x-auth-field label="Contraseña *" name="password" icon="lock">
                         <x-slot name="hint"><span class="text-[11px] font-semibold text-ink-400">Mínimo 8 caracteres</span></x-slot>
                         <input id="password" name="password" :type="showPw ? 'text' : 'password'" x-model="pw" required autocomplete="new-password"
-                               placeholder="••••••••"
+                               placeholder="••••••••" minlength="8"
                                class="auth-input pr-11 @error('password') auth-input-error @enderror">
                         <button type="button" @click="showPw = !showPw" class="absolute inset-y-0 right-3.5 flex items-center text-ink-400 hover:text-primary-700"
                                 :aria-label="showPw ? 'Ocultar contraseña' : 'Mostrar contraseña'">

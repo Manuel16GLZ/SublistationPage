@@ -37,11 +37,11 @@ class RegisterRequest extends FormRequest
     {
         return [
             'account_type' => ['nullable', Rule::in([User::TYPE_PERSONAL, User::TYPE_NEGOCIO])],
-            'name' => ['required', 'string', 'min:2', 'max:120'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
+            'name' => ['required', 'string', 'min:2', 'max:120', 'regex:/^[\p{L}\p{M} .\'\-]+$/u'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'regex:/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/', Rule::unique(User::class)],
             'phone' => ['required', 'digits:10'],
             'state' => ['required', Rule::in(MexicanStates::all())],
-            'password' => ['required', 'confirmed', Password::min(6)],
+            'password' => ['required', 'confirmed', Password::min(8)],
             'terms' => ['accepted'],
             'marketing_opt_in' => ['nullable', 'boolean'],
         ];
@@ -58,11 +58,11 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'Ya existe una cuenta con este correo.',
             'phone.digits' => 'Escribe los 10 dígitos de tu teléfono.',
             'state.in' => 'Selecciona un estado de la lista.',
-            'name.min' => 'El nombre debe tener al menos 3 caracteres.',
+            'name.min' => 'El nombre debe tener al menos 2 caracteres.',
+            'name.regex' => 'El nombre solo puede tener letras, acentos, espacios, guion, apóstrofo y punto. No uses números ni símbolos como < > / \\ ; : " = + * % $ # @ ! ?',
+            'email.regex' => 'Escribe un correo válido, solo con letras, números, punto, guion bajo, guion, % y + antes de la @.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.mixed' => 'Incluye al menos una mayúscula y una minúscula.',
-            'password.numbers' => 'Incluye al menos un número.',
             'terms.accepted' => 'Debes aceptar los Términos y el Aviso de Privacidad para continuar.',
         ];
     }
