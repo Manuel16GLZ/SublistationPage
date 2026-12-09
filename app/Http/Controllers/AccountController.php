@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AccountController extends Controller
@@ -65,6 +66,10 @@ class AccountController extends Controller
 
     public function updateAvatar(Request $request): RedirectResponse
     {
+        if ($request->hasFile('avatar') && ! $request->file('avatar')->isValid()) {
+            throw ValidationException::withMessages(['avatar' => ['La foto no puede pesar más de 2 MB.']]);
+        }
+
         $request->validate([
             'avatar' => ['required', 'image', 'mimes:png,jpg,jpeg', 'max:2048'],
         ], [
@@ -114,6 +119,13 @@ class AccountController extends Controller
 
     public function uploadProductDesign(Request $request): JsonResponse
     {
+        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+            return response()->json([
+                'message' => 'La imagen no debe pesar más de 5 MB.',
+                'errors' => ['image' => ['La imagen no debe pesar más de 5 MB.']],
+            ], 422);
+        }
+
         $data = $request->validate([
             'image' => ['required', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:5120'],
             'product_id' => ['required', 'exists:products,id'],

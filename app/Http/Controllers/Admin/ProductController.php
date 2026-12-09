@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -91,6 +92,7 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->assertImageUploadIsValid($request);
         $data = $this->validateProduct($request);
         $data['slug'] = $this->uniqueSlug($data['name']);
         $data['rating'] = 0;
@@ -122,6 +124,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        $this->assertImageUploadIsValid($request);
         $data = $this->validateProduct($request, $product);
 
         if ($product->name !== $data['name']) {
@@ -188,6 +191,7 @@ class ProductController extends Controller
             'image.image' => 'El archivo debe ser una imagen válida.',
             'image.mimes' => 'Solo se permiten imágenes .png o .jpg.',
             'image.max' => 'La imagen no puede pesar más de 4 MB.',
+            'sku.unique' => 'El SKU ya está registrado. Usa otro SKU.',
         ]);
 
         $validated['sku'] = strtoupper(trim($validated['sku']));
@@ -215,6 +219,13 @@ class ProductController extends Controller
     private function bumpCatalogVersion(): void
     {
         Cache::forever('catalog_version', (string) microtime(true));
+    }
+
+    private function assertImageUploadIsValid(Request $request): void
+    {
+        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+            throw ValidationException::withMessages(['image' => ['La imagen no puede pesar más de 4 MB.']]);
+        }
     }
 
     private function storeImage(\Illuminate\Http\UploadedFile $file): string

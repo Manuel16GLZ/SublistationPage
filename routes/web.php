@@ -101,9 +101,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::delete('/usuarios/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 });
 
-Route::get('/terminos-y-condiciones', fn () => view('legal.show', ['slug' => 'terms', 'title' => 'Términos y Condiciones de Servicio']))->name('legal.terms');
-Route::get('/aviso-de-privacidad', fn () => view('legal.show', ['slug' => 'privacy', 'title' => 'Aviso de Privacidad Integral']))->name('legal.privacy');
-Route::get('/politicas-de-reimpresion', fn () => view('legal.show', ['slug' => 'reprint', 'title' => 'Políticas de Reimpresión y Garantía']))->name('legal.reprint');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

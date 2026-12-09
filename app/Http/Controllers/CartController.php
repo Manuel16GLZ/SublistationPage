@@ -72,6 +72,13 @@ class CartController extends Controller
                 ]);
             }
 
+            $missing = collect($skus)->diff($products->keys());
+            if ($missing->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => ['Uno o más productos no existen: '.$missing->implode(', ').'.'],
+                ]);
+            }
+
             $subtotal = 0;
             $totalPieces = 0;
             $preparedItems = [];
@@ -81,6 +88,13 @@ class CartController extends Controller
                 if (! $product) {
                     continue;
                 }
+
+                if (! $product->is_active) {
+                    throw ValidationException::withMessages([
+                        'items' => ["El producto \"{$product->name}\" ya no está disponible en la tienda."],
+                    ]);
+                }
+
                 $qty = (int) $row['qty'];
 
                 if ($product->stock < $qty) {
@@ -119,6 +133,11 @@ class CartController extends Controller
 
             $discount = 0;
             $coupon = strtoupper(trim((string) ($data['coupon_code'] ?? '')));
+            if ($coupon !== '' && $coupon !== 'MAYO2026' && $coupon !== 'SUBLI10') {
+                throw ValidationException::withMessages([
+                    'coupon_code' => ['El cupón no es válido. Revisa el código e inténtalo de nuevo.'],
+                ]);
+            }
             if ($coupon === 'MAYO2026' || $coupon === 'SUBLI10') {
                 $discount = round($subtotal * 0.10, 2);
             } elseif ($totalPieces >= 12) {

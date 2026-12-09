@@ -11,6 +11,7 @@ use Illuminate\View\View;
 class OrderController extends Controller
 {
     public const STATUSES = [
+        'pendiente_pago' => ['Pendiente de pago', 1],
         'en_prensa' => ['En Prensa Térmica', 3],
         'revision_cmyk' => ['Revisión CMYK', 2],
         'control_calidad' => ['Control de Calidad', 4],

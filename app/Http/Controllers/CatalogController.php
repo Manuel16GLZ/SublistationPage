@@ -328,7 +328,7 @@ class CatalogController extends Controller
             ->filter(function (Product $p) use ($needle) {
                 $haystack = Str::lower(Str::ascii($p->name.' '.$p->sku.' '.($p->category?->name ?? '')));
                 foreach (preg_split('/[\s\-]+/', $haystack) as $part) {
-                    if ($part === '') {
+                    if ($part === '' || strlen($part) < 2) {
                         continue;
                     }
                     if (str_contains($part, $needle) || str_contains($needle, $part)) {
