@@ -15,7 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('two_factor_secret')->nullable()->after('password');
+            // text y no string: el secreto se guarda cifrado y el valor
+            // cifrado mide 256 caracteres, más que el límite de varchar(255).
+            $table->text('two_factor_secret')->nullable()->after('password');
             $table->text('two_factor_recovery_codes')->nullable()->after('two_factor_secret');
             $table->timestamp('two_factor_confirmed_at')->nullable()->after('two_factor_recovery_codes');
         });
