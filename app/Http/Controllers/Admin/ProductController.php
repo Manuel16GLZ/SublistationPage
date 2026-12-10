@@ -223,7 +223,7 @@ class ProductController extends Controller
 
     private function assertImageUploadIsValid(Request $request): void
     {
-        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+        if ($request->file('image') && ! $request->file('image')->isValid()) {
             throw ValidationException::withMessages(['image' => ['La imagen no puede pesar más de 4 MB.']]);
         }
     }

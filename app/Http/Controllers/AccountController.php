@@ -66,7 +66,7 @@ class AccountController extends Controller
 
     public function updateAvatar(Request $request): RedirectResponse
     {
-        if ($request->hasFile('avatar') && ! $request->file('avatar')->isValid()) {
+        if ($request->file('avatar') && ! $request->file('avatar')->isValid()) {
             throw ValidationException::withMessages(['avatar' => ['La foto no puede pesar más de 2 MB.']]);
         }
 
@@ -119,7 +119,7 @@ class AccountController extends Controller
 
     public function uploadProductDesign(Request $request): JsonResponse
     {
-        if ($request->hasFile('image') && ! $request->file('image')->isValid()) {
+        if ($request->file('image') && ! $request->file('image')->isValid()) {
             return response()->json([
                 'message' => 'La imagen no debe pesar más de 5 MB.',
                 'errors' => ['image' => ['La imagen no debe pesar más de 5 MB.']],
