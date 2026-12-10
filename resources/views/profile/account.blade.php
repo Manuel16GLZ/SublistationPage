@@ -71,6 +71,7 @@
                     <p class="font-display text-lg font-extrabold text-primary-700">{{ $user->discount_rate }}% <span class="text-[10px] font-bold text-ink-400">OFF</span></p>
                 </div>
                 <a id="account-edit-btn" href="{{ route('account.edit') }}" class="btn-outlined !px-4 !py-3 !text-xs">Editar Perfil</a>
+                <a href="{{ route('account.security') }}" class="btn-outlined !px-4 !py-3 !text-xs">Seguridad</a>
                 <a href="{{ route('catalog') }}" class="btn-primary !px-5 !py-3">+ Nuevo Pedido</a>
             </div>
         </div>

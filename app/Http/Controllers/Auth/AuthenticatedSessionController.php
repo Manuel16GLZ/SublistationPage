@@ -28,6 +28,19 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // Segundo factor activado: la contraseña ya es correcta, pero el
+        // inicio de sesión queda pendiente del código de 6 dígitos. Se
+        // guarda solo el id en sesión y se cierra la sesión parcial.
+        if ($request->user()->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put('two_factor_user_id', $request->user()->id);
+
+            Auth::logout();
+
+            $request->session()->regenerate();
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         $request->user()->forceFill(['last_login_at' => now()])->save();
 
         if ($request->user()->isAdmin()) {

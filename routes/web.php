@@ -77,6 +77,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-cuenta/boveda', [AccountController::class, 'storeVault'])->name('account.vault');
     Route::post('/mi-cuenta/boveda/personalizacion', [AccountController::class, 'uploadProductDesign'])->name('account.vault.upload');
     Route::delete('/mi-cuenta/boveda/{vaultItem}', [AccountController::class, 'destroyVault'])->name('account.vault.destroy');
+    // Segundo factor de autenticación (TOTP con Google Authenticator, opcional)
+    Route::get('/mi-cuenta/seguridad', [\App\Http\Controllers\TwoFactorController::class, 'show'])->name('account.security');
+    Route::post('/mi-cuenta/seguridad/activar', [\App\Http\Controllers\TwoFactorController::class, 'enable'])->name('account.security.enable');
+    Route::post('/mi-cuenta/seguridad/confirmar', [\App\Http\Controllers\TwoFactorController::class, 'confirm'])->name('account.security.confirm');
+    Route::post('/mi-cuenta/seguridad/desactivar', [\App\Http\Controllers\TwoFactorController::class, 'disable'])->name('account.security.disable');
+    Route::post('/mi-cuenta/seguridad/codigos', [\App\Http\Controllers\TwoFactorController::class, 'regenerateCodes'])->name('account.security.codes');
     Route::get('/dashboard', fn () => auth()->user()->isAdmin() ? redirect()->route('admin.products.index') : redirect()->route('account'))->name('dashboard');
 });
 
